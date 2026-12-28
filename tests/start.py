@@ -12,5 +12,10 @@ for _ in range(60):
     except Exception: pass
 print([(t['type'], t['title'], t['url'][:70]) for t in seen]); print('SlaxxNet', version, browser['Browser'] if seen else 'did not start', '->', 'ok' if good else 'FAILED')
 p.terminate() if p.poll() is None else None
-if os.name == 'nt': subprocess.run('wmic process where "CommandLine like \'%remote-debugging-port=9555%\'" call terminate', shell=True, capture_output=True)
+# the launcher on Windows has already ended, so close the browser itself and make sure the next test meets a new one
+if os.name == 'nt': subprocess.run(['powershell', '-NoProfile', '-Command', "Get-CimInstance Win32_Process | Where-Object { $_.Name -ne 'powershell.exe' -and $_.CommandLine -like '*" + os.path.basename(prof) + "*' } | ForEach-Object { Write-Host $_.ExecutablePath; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } "])
+for _ in range(20):
+    try: get.open('http://127.0.0.1:9555/json/version', timeout=2); time.sleep(1)
+    except Exception: break
+else: good = False; print('old browser is still running')
 sys.exit(not good)

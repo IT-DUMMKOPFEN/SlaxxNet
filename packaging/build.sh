@@ -71,7 +71,7 @@ X
 MINGW*|MSYS*|CYGWIN*)
   get "$R/helium-windows/releases/download/$HV/helium_${HV}_x64-windows.zip" h.zip; stage; S=build/SlaxxNet; rm -rf build/h; 7z x -bso0 -obuild/h build/h.zip
   E=$(find build/h \( -name helium.exe -o -name chrome.exe \) | head -1); echo "Helium: $E"; mv "$(dirname "$E")" $S/helium
-  powershell -NoProfile -Command "\$s = Get-AuthenticodeSignature '$(cygpath -w "$S/helium/$(basename "$E")")'; Write-Host \$s.Status \$s.SignerCertificate.Subject"
+  powershell -NoProfile -Command "\$s = Get-AuthenticodeSignature '$(cygpath -w "$S/helium/$(basename "$E")")'; Write-Host \$s.Status \$s.SignerCertificate.Subject; if (\$s.Status -ne 'Valid' -or \$s.SignerCertificate.Subject -notlike '*O=imput LLC,*') { exit 1 }"
   cp -r extension $S/; cp LICENSE $S/; notes > $S/LIESMICH.txt; echo "Diese Datei macht SlaxxNet portabel: Das Profil liegt im Ordner Profil." > $S/portable.txt
   C=$(ls -d /c/Windows/Microsoft.NET/Framework64/v4*/csc.exe | tail -1); MSYS2_ARG_CONV_EXCL='*' "$C" /nologo /target:winexe /platform:x64 /win32icon:design\\slaxxnet.ico /out:build\\SlaxxNet\\SlaxxNet.exe packaging\\Launcher.cs
   (cd build && 7z a -bso0 -mx=7 ../out/SlaxxNet-$V-Windows-Portable.zip SlaxxNet)
