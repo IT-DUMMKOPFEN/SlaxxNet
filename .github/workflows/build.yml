@@ -5,6 +5,8 @@ on:
     branches: [ main ]
     tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      tag: { type: string, default: '', description: 'Release-Entwurf anlegen, z. B. v0.3.0 (leer = nur bauen)' }
   workflow_call:
     inputs:
       ref: { type: string, default: '' }

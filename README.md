@@ -52,7 +52,7 @@ SlaxxNet is the open-source Chromium browser [Helium](https://github.com/imputne
 Get the finished packages from [Releases](https://github.com/IT-DUMMKOPFEN/SlaxxNet/releases). macOS is not notarized, run once: `xattr -cr /Applications/SlaxxNet.app`. SlaxxNet tells you when a new version is out; please install it soon, it carries Chromium's security updates.
 
 ## Bauen / Building
-`packaging/build.sh` baut die Pakete für das System, auf dem es läuft. `packaging/helium.version` legt die Helium-Version fest. Täglich prüft ein Workflow, ob es eine neue gibt, und bereitet dann einen Release-Entwurf vor.
+`packaging/build.sh` baut die Pakete für das System, auf dem es läuft. `packaging/helium.version` legt die Helium-Version fest. Täglich prüft ein Workflow, ob es eine neue gibt, und bereitet dann einen Release-Entwurf vor. Von Hand: Actions, „Build SlaxxNet“, „Run workflow“, Version wie `v0.3.0` eintragen. Der Entwurf erscheint unter Releases und wird erst mit „Publish release“ öffentlich.
 
 ## Tests
 `python3 tests/run.py /path/to/helium [screenshot folder]` (Playwright, Pillow; on a server with `xvfb-run`). Uses made-up feeds and search pages. `tests/privacy.py` checks disguise and cookies the same way, `node tests/zone.mjs` the time zones.
