@@ -1,0 +1,29 @@
+import { read, change, applyDisguise, randomise } from './lib/disguise.js';
+import { load } from './lib/ui-settings.js';
+import { cleanUp } from './lib/cookies.js';
+// Address bar: type "sx", space, then the search words
+chrome.omnibox.onInputEntered.addListener((text, how) => {
+  const url = chrome.runtime.getURL('search.html') + '?q=' + encodeURIComponent(text);
+  if (how === 'currentTab') chrome.tabs.update({ url }); else chrome.tabs.create({ url, active: how === 'newForegroundTab' });
+});
+// The very first tab can be faster than this extension and then shows Helium's own page: load it once more
+async function firstTab() {
+  if ((await chrome.storage.session.get('checked')).checked) return;
+  await chrome.storage.session.set({ checked: true });
+  for (let i = 0; i < 6; i++) {
+    for (const t of await chrome.tabs.query({})) {
+      if (t.url === 'chrome://newtab/' && t.status === 'complete' && t.title !== 'SlaxxNet') await chrome.tabs.update(t.id, { url: 'chrome://newtab/' });
+    }
+    await new Promise(r => setTimeout(r, 500));
+  }
+}
+firstTab();
+// Once per browser start: put the disguise back in place, roll new dice or sweep cookies if wanted
+async function start() {
+  if ((await chrome.storage.session.get('started')).started) return;
+  await chrome.storage.session.set({ started: true });
+  const d = await read();
+  if (d.on && d.everyStart) await change({ ...d, values: randomise(d.values, d.mixPlace) }); else await applyDisguise(d);
+  const s = await load(); if (s.cookieSweep) await cleanUp(s.cookieKeep);
+}
+start();

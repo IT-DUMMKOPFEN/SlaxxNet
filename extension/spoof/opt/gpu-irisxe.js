@@ -1,0 +1,1 @@
+(globalThis.__slaxxnet??={}).gpu={"vendor":"Google Inc. (Intel)","renderer":"ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)","info":"intel"};

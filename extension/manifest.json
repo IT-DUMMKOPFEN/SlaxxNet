@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "SlaxxNet",
+  "version": "0.2.0",
+  "description": "SlaxxNet: Startseite, Metasuche und Schnellzugriff. Done by IT-DUMMKOPFEN",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmZCMprMtJh7eDCaA/0+DPKB7Qs7nb+tys1MoJtLyfH6qZLNDyfvGusyTA4AIVvngeqaTK/aSOvN0AcAf8yjmAcppKyVvbdjgtLZNi3h55WCBjmra1FDIiuAZx1JFNtyg+UqpXMoUck3urKeYbx7+zDf841N05dNjc7WEJ0UQC33P8GR6DQ7PJvjekA4gznWW96aAkWncpcoRxVBRBbY6a3Km9QIqtASkqWzpuyaIbccklRQAJ4WpByFS7sUxXYw/2yulWNtYZS/3LBIYNKFhmwn3kDK1EReGbCAWQS8hJZtHxNcq+36rmvn0Upky/okeW3hHIhJA34Hp7C2iJUdxRQIDAQAB",
+  "default_locale": "de",
+  "minimum_chrome_version": "130",
+  "icons": {
+    "16": "img/icon-16.png",
+    "32": "img/icon-32.png",
+    "48": "img/icon-48.png",
+    "128": "img/icon-128.png"
+  },
+  "chrome_url_overrides": {
+    "newtab": "start.html"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SlaxxNet"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "omnibox": {
+    "keyword": "sx"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      }
+    }
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "management",
+    "scripting",
+    "declarativeNetRequest",
+    "cookies",
+    "browsingData"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}
