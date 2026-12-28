@@ -48,6 +48,7 @@ async def route(r):
     if h == 'www.espn.com' and 'rss' in u.path: return await send(rss('none', h), 'text/xml')
     if h == 'www.nbcsports.com' and 'atom' in u.path: return await send(atom(), 'text/xml')
     if h in ('www.espn.com', 'www.nbcsports.com'): return await send(f'<meta property="og:image" content="https://img.test/{h}{u.path}.jpg">')
+    if h == 'api.github.com': return await send(json.dumps({'tag_name': 'v99.1.0'}), 'application/json')
     if h == 'www.google.com': return await send('<noscript><meta content="0;url=/httpservice/retry/enablejs?sei=1"></noscript>')
     if h == 'www.bing.com': return await send(BING if q.get('first') == ['1'] else '<ol id="b_results"></ol>')
     if h.endswith('search.yahoo.com'): await asyncio.sleep(3.2); return await send(YAHOO)
@@ -76,6 +77,7 @@ async def main():
         first = await pg.eval_on_selector('.story', 'e=>[e.href,e.textContent]'); ok('tracking removed, entity decoded', 'utm_' not in first[0] and '& Hafen' in first[1], first)
         ok('Reuters suffix removed', ' - Reuters' not in await pg.inner_text('.block'))
         ok('no cookies or referrer sent', not any('cookie' in h or 'referer' in h for _, h in seen))
+        ok('update is announced', '99.1.0' in await pg.inner_text('#top'))
         ok('first steps offers 4 items', await pg.locator('.step').count() == 4)
         for i in range(4):
             await pg.locator('.menu>button').nth(i).click(); ok(f'menu {i} opens alone', await pg.locator('.drop:visible').count() == 1)

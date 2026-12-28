@@ -2,6 +2,7 @@ import { t, getLang } from './i18n.js';
 import { h, save, apply, THEMES, openTab } from './ui.js';
 import { sky } from './sky.js';
 import { read, chosen } from './disguise.js';
+import { update, PAGE } from './update.js';
 import './i18n-tools.js';
 import { PROTON, STREAMING, NEWSLINKS, TOOLS } from './links.js';
 const ICON = {
@@ -51,5 +52,6 @@ export function topbar(s, redraw, keepOpen) {
     h('button', { type: 'button', class: 'ib', title: t(night ? 'day' : 'night'), 'aria-label': t(night ? 'day' : 'night'), onclick: () => change({ mode: night ? 'day' : 'night' }) }, icon(night ? 'sun' : 'moon')),
     gear);
   if (keepOpen) gear.firstChild.click();
-  read().then(d => { if (chosen(d).length && !document.querySelector('.mask')) document.querySelector('.brand').after(h('a', { class: 'mask', href: 'disguise.html' }, t('d_active'))); });
+  read().then(d => { if (chosen(d).length && !document.querySelector('.mask:not(.new)')) document.querySelector('.brand').after(h('a', { class: 'mask', href: 'disguise.html' }, t('d_active'))); });
+  update().then(v => { if (v && !document.querySelector('.new')) document.querySelector('.brand').after(h('a', { class: 'mask new', href: PAGE, rel: 'noreferrer' }, t('u_new', { v }))); });
 }

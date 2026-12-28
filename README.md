@@ -20,17 +20,24 @@ SlaxxNet besteht aus dem quelloffenen Chromium-Browser [Helium](https://github.c
 - Hilfe beim Einrichten von AdGuard, Proton VPN, Proton Pass und den Chrome-Lesezeichen
 
 ### Installieren
-ZIP entpacken, dann:
+Fertige Programme liegen unter **[Releases](https://github.com/IT-DUMMKOPFEN/SlaxxNet/releases)**, Zwischenstände als *Artifacts* bei den [Actions](https://github.com/IT-DUMMKOPFEN/SlaxxNet/actions). Helium ist schon eingebaut.
 
-| System | Befehl |
+| System | Datei |
 |---|---|
-| Linux | `./install/install-linux.sh` |
-| macOS | `bash install/install-macos.sh` |
-| Windows 11 | `install\install-windows.cmd` doppelklicken |
+| macOS, Apple Silicon | `…-macOS-AppleSilicon.dmg` |
+| Windows 11 | `…-Windows-Setup.exe` oder `…-Windows-Portable.zip` |
+| Linux Mint, Ubuntu, Debian | `…-Linux-amd64.deb` |
+| Linux allgemein | `…-Linux-x86_64.tar.gz` (entpacken, `./install.sh`) |
 
-Das Skript lädt Helium von GitHub, wenn es fehlt. Entfernen: unter Linux und macOS mit `--remove`, unter Windows mit `install-windows.cmd -Remove`. SlaxxNet nutzt ein eigenes Profil, andere Browser bleiben unberührt.
+**macOS:** Die App ist nicht von Apple notarisiert. Nach dem Ziehen in „Programme“ einmalig im Terminal: `xattr -cr /Applications/SlaxxNet.app`. Wer SlaxxNet vorher per Skript installiert hat, löscht die alte App aus dem Ordner „Programme“ im Benutzerordner. Das Profil bleibt dasselbe.
 
-**Updates:** Unter Linux das Skript regelmäßig neu starten, es holt die aktuelle Helium-Version samt Sicherheitsupdates. Unter macOS und Windows bringt Helium eigene automatische Updates mit.
+**Windows:** Die Installation ist nicht signiert, SmartScreen warnt deshalb: „Weitere Informationen“, dann „Trotzdem ausführen“.
+
+**Linux:** Die `.tar.gz` landet in `~/IT-Dummkopfen/SlaxxNet` und im Startmenü, entfernen mit `install.sh --remove`.
+
+SlaxxNet nutzt ein eigenes Profil, andere Browser bleiben unberührt. Die Skripte im Ordner `install` gibt es weiterhin, sie laden Helium selbst.
+
+**Updates:** SlaxxNet fragt einmal am Tag bei GitHub nach und zeigt oben „Update verfügbar“. Neue Pakete einfach darüber installieren. Bitte nicht aufschieben, denn darin stecken auch die Sicherheitsupdates von Chromium.
 
 ### Gut zu wissen
 - Die Tarnung ändert nicht die IP-Adresse und täuscht spezialisierte Erkennungsdienste nicht vollständig (Web Worker, Schriften, Pixeldichte).
@@ -39,13 +46,13 @@ Das Skript lädt Helium von GitHub, wenn es fehlt. Entfernen: unter Linux und ma
 - Suchmaschinen können die Abfrage ablehnen, vor allem Google. SlaxxNet zeigt das an, umgeht es nicht und fragt erst nach 30 Minuten wieder. Die Suche lässt sich dort mit einem Klick in normalen Tabs öffnen. Mit einem eigenen Schlüssel von [brave.com/search/api](https://brave.com/search/api/) (Zahnrad-Menü) antwortet Brave über die offizielle Schnittstelle. „Diagnose kopieren“ unter den Treffern enthält nur den Zustand der Suchmaschinen, keine Suchwörter.
 - Die Suchmaschinen und Nachrichtenseiten sehen deine IP-Adresse, außer ein VPN ist an.
 
-### Geplant
-0.3: fertige Pakete für alle drei Systeme
-
 ## 🇬🇧 English
 SlaxxNet is the open-source Chromium browser [Helium](https://github.com/imputnet/helium), left unmodified, plus the SlaxxNet extension: galaxy start page, day/night, 12 colour themes, German/English, a cookie-free metasearch, news and sports headlines, fixed links and a “Copy link” button. New in 0.2: “Who am I” (what websites see), a disguise for system, screen, language, time zone and hardware with a random button, and a cookie manager.
 
-Unzip, then run `./install/install-linux.sh`, `bash install/install-macos.sh` or `install\install-windows.cmd`. Remove with `--remove` (Windows: `-Remove`). On Linux, run the script again regularly to get Helium's security updates.
+Get the finished packages from [Releases](https://github.com/IT-DUMMKOPFEN/SlaxxNet/releases). macOS is not notarized, run once: `xattr -cr /Applications/SlaxxNet.app`. SlaxxNet tells you when a new version is out; please install it soon, it carries Chromium's security updates.
+
+## Bauen / Building
+`packaging/build.sh` baut die Pakete für das System, auf dem es läuft. `packaging/helium.version` legt die Helium-Version fest. Täglich prüft ein Workflow, ob es eine neue gibt, und bereitet dann einen Release-Entwurf vor.
 
 ## Tests
 `python3 tests/run.py /path/to/helium [screenshot folder]` (Playwright, Pillow; on a server with `xvfb-run`). Uses made-up feeds and search pages. `tests/privacy.py` checks disguise and cookies the same way, `node tests/zone.mjs` the time zones.

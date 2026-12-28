@@ -1,0 +1,103 @@
+name: Build SlaxxNet
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref: { type: string, default: '' }
+      tag: { type: string, default: '' }
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.ref || github.ref }}' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Tests in the real Helium
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          pip install -q playwright pillow
+          V=$(cat packaging/helium.version); mkdir -p build
+          curl -fsSL --retry 3 "https://github.com/imputnet/helium-linux/releases/download/$V/helium-$V-x86_64_linux.tar.xz" | tar xJ -C build
+          node tests/zone.mjs
+          node tools/make-options.mjs && git diff --exit-code extension/spoof
+          H=$PWD/build/helium-$V-x86_64_linux/helium
+          for t in run privacy; do xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots || xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots; done
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, name: Linux }
+          - { os: macos-15, name: macOS-AppleSilicon }
+          - { os: windows-latest, name: Windows }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.ref || github.ref }}' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Build packages
+        shell: bash
+        run: packaging/build.sh
+      - name: Install and start what a user gets
+        shell: bash
+        run: |
+          set -x
+          if [ "$RUNNER_OS" = Linux ]; then
+            mkdir t; tar xzf out/*.tar.gz -C t; LANG=de_DE.UTF-8 t/SlaxxNet/install.sh
+            xvfb-run -a python tests/start.py "$HOME/IT-Dummkopfen/SlaxxNet/slaxxnet"
+            sleep 3; "$HOME/IT-Dummkopfen/SlaxxNet/install.sh" --remove; test ! -e "$HOME/IT-Dummkopfen/SlaxxNet"
+            sudo apt-get update -qq; sudo apt-get install -y -qq ./out/*.deb
+            xvfb-run -a python tests/start.py slaxxnet
+          elif [ "$RUNNER_OS" = macOS ]; then
+            M=$(mktemp -d); hdiutil attach out/*.dmg -nobrowse -readonly -quiet -mountpoint "$M"; ditto "$M/SlaxxNet.app" /Applications/SlaxxNet.app
+            codesign --verify --deep --strict /Applications/SlaxxNet.app
+            python tests/start.py /Applications/SlaxxNet.app/Contents/MacOS/SlaxxNet
+          else
+            7z x -bso0 -ot out/*Portable.zip; python tests/start.py t/SlaxxNet/SlaxxNet.exe
+            MSYS2_ARG_CONV_EXCL='*' "$(ls out/*Setup.exe)" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup.log || { cat setup.log; exit 1; }
+            python tests/start.py "$LOCALAPPDATA/Programs/SlaxxNet/SlaxxNet.exe"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlaxxNet-${{ matrix.name }}
+          path: out/*
+          retention-days: 14
+          compression-level: 0
+
+  release:
+    needs: [ test, build ]
+    if: startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: SlaxxNet-*, path: artifacts, merge-multiple: true }
+      # stays a draft until a person publishes it
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          draft: true
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          target_commitish: ${{ inputs.ref || github.sha }}
+          name: SlaxxNet ${{ inputs.tag || github.ref_name }}
+          body: |
+            SlaxxNet ${{ inputs.tag || github.ref_name }} – Done by IT-DUMMKOPFEN
+
+            **macOS (Apple Silicon):** DMG öffnen, App in „Programme“ ziehen, einmalig im Terminal: `xattr -cr /Applications/SlaxxNet.app`
+            **Windows 11:** Setup.exe, oder Portable.zip entpacken und starten.
+            **Linux Mint, Ubuntu, Debian:** `.deb`. Andere: `.tar.gz` entpacken und `./install.sh` ausführen.
+
+            ---
+            **macOS (Apple Silicon):** open the DMG, drag the app to “Applications”, run once: `xattr -cr /Applications/SlaxxNet.app`
+            **Windows 11:** Setup.exe, or unpack Portable.zip and start it.
+            **Linux Mint, Ubuntu, Debian:** `.deb`. Others: unpack the `.tar.gz` and run `./install.sh`.

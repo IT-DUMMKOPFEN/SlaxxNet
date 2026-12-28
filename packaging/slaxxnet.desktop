@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=SlaxxNet
+GenericName=Web Browser
+GenericName[de]=Browser
+Comment=Browser with galaxy, metasearch and disguise
+Comment[de]=Browser mit Galaxie, Metasuche und Tarnung
+Exec=@EXEC@ %U
+Icon=@ICON@
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=SlaxxNet
+StartupNotify=true
