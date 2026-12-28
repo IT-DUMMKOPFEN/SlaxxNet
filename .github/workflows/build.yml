@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       tag: { type: string, default: '', description: 'Release-Entwurf anlegen, z. B. v0.3.0 (leer = nur bauen)' }
+  release:
+    types: [ published ]
   workflow_call:
     inputs:
       ref: { type: string, default: '' }
@@ -16,6 +18,8 @@ permissions:
 
 jobs:
   test:
+    # a release published by hand without files gets them built; a published draft already has them
+    if: github.event_name != 'release' || github.event.release.assets[0] == null
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +39,8 @@ jobs:
           for t in run privacy; do xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots || xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots; done
 
   build:
+    # a release published by hand without files gets them built; a published draft already has them
+    if: github.event_name != 'release' || github.event.release.assets[0] == null
     strategy:
       fail-fast: false
       matrix:
@@ -112,3 +118,13 @@ jobs:
             **macOS (Apple Silicon):** open the DMG, drag the app to “Applications”, run once: `xattr -dr com.apple.quarantine /Applications/SlaxxNet.app`
             **Windows 11:** Setup.exe, or unpack Portable.zip and start it.
             **Linux Mint, Ubuntu, Debian:** `.deb`. Others: unpack the `.tar.gz` and run `./install.sh`.
+
+  fill:
+    needs: [ test, build ]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: SlaxxNet-*, path: artifacts, merge-multiple: true }
+      - run: gh release upload "$TAG" artifacts/* --repo "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ github.event.release.tag_name }}' }
