@@ -14,6 +14,8 @@ if [ "${1:-}" = --remove ]; then
   rmdir "$DIR" 2>/dev/null || true
   echo "SlaxxNet wurde entfernt. Dein Profil liegt noch in: $PROFILE"; exit 0
 fi
+# helpers of a browser that was just closed need a moment
+for _ in $(seq 15); do pgrep -f "^$DIR/helium/helium " >/dev/null 2>&1 || break; sleep 1; done
 if pgrep -f "^$DIR/helium/helium " >/dev/null 2>&1; then echo "Bitte SlaxxNet zuerst schließen."; exit 1; fi
 case "$(uname -m)" in x86_64) ARCH=x86_64;; aarch64|arm64) ARCH=arm64;; *) echo "Nicht unterstützt: $(uname -m)"; exit 1;; esac
 for c in curl tar xz; do command -v $c >/dev/null || { echo "Bitte zuerst '$c' installieren."; exit 1; }; done

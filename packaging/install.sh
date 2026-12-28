@@ -8,6 +8,8 @@ DEST="$HOME/IT-Dummkopfen/SlaxxNet"
 DESKTOP="${XDG_DATA_HOME:-$HOME/.local/share}/applications/slaxxnet.desktop"
 PROFILE="${XDG_CONFIG_HOME:-$HOME/.config}/SlaxxNet"
 say() { if [[ "${LANG:-}" == de* ]]; then echo "$1"; else echo "$2"; fi; }
+# helpers of a browser that was just closed need a moment
+for _ in $(seq 15); do pgrep -f "^$DEST/helium/helium " >/dev/null 2>&1 || break; sleep 1; done
 if pgrep -f "^$DEST/helium/helium " >/dev/null 2>&1; then say "Bitte SlaxxNet zuerst schließen." "Please close SlaxxNet first."; exit 1; fi
 FILES=(helium extension slaxxnet slaxxnet.png install.sh LIESMICH.txt LICENSE version)
 if [[ "${1:-}" == --remove ]]; then
