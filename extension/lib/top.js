@@ -41,13 +41,11 @@ export function topbar(s, redraw, keepOpen) {
     h('div', { class: 'themes' }, Object.entries(THEMES).map(([id, x]) => h('button', { type: 'button', class: 'th', 'aria-pressed': String(s.theme === id), onclick: () => change({ theme: id }, true) }, h('i', { style: `background:linear-gradient(120deg,${x.base} 35%,${x.n})` }), x.name))),
     sel('bg', ['slaxx', 'live', 'plain'].map(b => [b, t('bg_' + b)])), sel('mode', ['auto', 'day', 'night'].map(m => [m, t(m)])),
     sel('lang', [['auto', t('auto')], ['de', 'Deutsch'], ['en', 'English']]),
-    ck('showNews', t('showNews')), ck('showSport', t('showSport')), ck('images', t('images')),
-    h('label', { class: 'f' }, t('braveKey'), h('input', { type: 'password', class: 'txt', value: s.braveKey, autocomplete: 'off', spellcheck: 'false', onchange: e => change({ braveKey: e.target.value.trim() }, true) })),
-    h('small', {}, t('braveHint') + ' ', h('a', { href: 'https://brave.com/search/api/', rel: 'noreferrer' }, 'brave.com/search/api')));
+    ck('showNews', t('showNews')), ck('showSport', t('showSport')), ck('images', t('images')));
   const gear = menu(icon('set'), look, 'ib', t('look'));
   document.getElementById('top').replaceChildren(
     h('a', { class: 'brand', href: 'start.html', 'aria-label': 'SlaxxNet ' + t('home') }, h('img', { src: 'img/icon-48.png', alt: '' }), h('span', {}, 'SlaxxNet')),
-    menu(t('news'), newsCols()), menu(t('streaming'), linkList(STREAMING, 'three')), menu(t('proton'), linkList(PROTON)), menu(t('tools'), toolList()),
+    menu(t('news'), newsCols()), ...['de', 'uk', 'us'].map(c => menu(t('stream_' + c), linkList(STREAMING[c], 'three'))), menu(t('proton'), linkList(PROTON)), menu(t('tools'), toolList()),
     h('button', { type: 'button', class: 'ib', title: t('language'), 'aria-label': getLang() === 'de' ? 'Switch to English' : 'Auf Deutsch umschalten', onclick: () => change({ lang: getLang() === 'de' ? 'en' : 'de' }) }, getLang() === 'de' ? 'EN' : 'DE'),
     h('button', { type: 'button', class: 'ib', title: t(night ? 'day' : 'night'), 'aria-label': t(night ? 'day' : 'night'), onclick: () => change({ mode: night ? 'day' : 'night' }) }, icon(night ? 'sun' : 'moon')),
     gear);

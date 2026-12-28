@@ -10,6 +10,9 @@ static class Launcher {
     if (exe == null) return 1;
     // the portable version keeps everything next to itself, the installed one uses the same profile as the install script
     string profile = File.Exists(Path.Combine(dir, "portable.txt")) ? Path.Combine(dir, "Profil") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"IT-Dummkopfen\SlaxxNet-Profil");
+    // first start: German and English spell checking, Helium then fetches the word lists itself
+    string prefs = Path.Combine(profile, "Default", "Preferences");
+    try { if (!File.Exists(prefs)) { Directory.CreateDirectory(Path.GetDirectoryName(prefs)); File.WriteAllText(prefs, "{\"spellcheck\":{\"dictionaries\":[\"de\",\"en-US\"]}}"); } } catch (IOException) { }
     var all = new[] { "--user-data-dir=" + profile, "--load-extension=" + Path.Combine(dir, "extension") }.Concat(args).Select(Quote);
     Process.Start(new ProcessStartInfo(exe, string.Join(" ", all)) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) }); return 0;
   }

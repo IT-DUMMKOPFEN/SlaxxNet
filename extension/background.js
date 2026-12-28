@@ -1,9 +1,12 @@
 import { read, change, applyDisguise, randomise } from './lib/disguise.js';
-import { load } from './lib/ui-settings.js';
+import { load, save } from './lib/ui-settings.js';
 import { cleanUp } from './lib/cookies.js';
+import { searchUrl } from './lib/search.js';
+import { shoot } from './lib/shot.js';
+chrome.runtime.onMessage.addListener((m, from) => { if (from.id === chrome.runtime.id && m.shot) shoot(m.shot.id, m.shot.full); });
 // Address bar: type "sx", space, then the search words
-chrome.omnibox.onInputEntered.addListener((text, how) => {
-  const url = chrome.runtime.getURL('search.html') + '?q=' + encodeURIComponent(text);
+chrome.omnibox.onInputEntered.addListener(async (text, how) => {
+  const url = searchUrl(await load(), text);
   if (how === 'currentTab') chrome.tabs.update({ url }); else chrome.tabs.create({ url, active: how === 'newForegroundTab' });
 });
 // The very first tab can be faster than this extension and then shows Helium's own page: load it once more
@@ -24,6 +27,7 @@ async function start() {
   await chrome.storage.session.set({ started: true });
   const d = await read();
   if (d.on && d.everyStart) await change({ ...d, values: randomise(d.values, d.mixPlace) }); else await applyDisguise(d);
-  const s = await load(); if (s.cookieSweep) await cleanUp(s.cookieKeep);
+  const s = await load(); await chrome.storage.local.remove('pause'); const { settings } = await chrome.storage.local.get('settings'); if (settings && ('braveKey' in settings || 'engines' in settings)) await save(s);
+  if (s.cookieSweep) await cleanUp(s.cookieKeep);
 }
 start();

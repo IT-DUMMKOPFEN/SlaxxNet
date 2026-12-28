@@ -37,6 +37,9 @@ fi
 rm -rf "$DIR/extension"; cp -r "$SRC/extension" "$DIR/extension"; cp "$SRC/design/logo-512.png" "$DIR/slaxxnet.png"
 cat > "$DIR/slaxxnet" <<X
 #!/bin/sh
+P="$PROFILE"
+# first start: German and English spell checking, Helium then fetches the word lists itself
+[ -e "\$P/Default/Preferences" ] || { mkdir -p "\$P/Default" && printf '{"spellcheck":{"dictionaries":["de","en-US"]}}' > "\$P/Default/Preferences"; }
 exec "$DIR/helium/helium-wrapper" --user-data-dir="$PROFILE" --load-extension="$DIR/extension" --class=SlaxxNet "\$@"
 X
 chmod +x "$DIR/slaxxnet"

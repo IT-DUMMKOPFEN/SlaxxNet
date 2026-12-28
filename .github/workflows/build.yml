@@ -3,7 +3,6 @@ name: Build SlaxxNet
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
       tag: { type: string, default: '', description: 'Release-Entwurf anlegen, z. B. v0.3.0 (leer = nur bauen)' }
@@ -32,6 +31,7 @@ jobs:
           node tests/zone.mjs
           node tools/make-options.mjs && git diff --exit-code extension/spoof
           H=$PWD/build/helium-$V-x86_64_linux/helium
+          xvfb-run -a python tests/spell.py "$H"
           for t in run privacy; do xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots || xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots; done
 
   build:
@@ -79,7 +79,8 @@ jobs:
 
   release:
     needs: [ test, build ]
-    if: startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
+    # only on request: publishing a draft creates the tag, which must not start a second draft
+    if: inputs.tag != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -89,11 +90,11 @@ jobs:
         with:
           files: artifacts/*
           draft: true
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ inputs.tag }}
           target_commitish: ${{ inputs.ref || github.sha }}
-          name: SlaxxNet ${{ inputs.tag || github.ref_name }}
+          name: SlaxxNet ${{ inputs.tag }}
           body: |
-            SlaxxNet ${{ inputs.tag || github.ref_name }} – Done by IT-DUMMKOPFEN
+            SlaxxNet ${{ inputs.tag }} – Done by IT-DUMMKOPFEN
 
             **macOS (Apple Silicon):** DMG öffnen, App in „Programme“ ziehen, einmalig im Terminal: `xattr -cr /Applications/SlaxxNet.app`
             **Windows 11:** Setup.exe, oder Portable.zip entpacken und starten.

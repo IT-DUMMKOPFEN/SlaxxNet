@@ -40,6 +40,8 @@ $Ext = Join-Path $Dir 'extension'
 if (Test-Path $Ext) { Remove-Item $Ext -Recurse -Force }
 Copy-Item (Join-Path $Src 'extension') $Ext -Recurse
 Copy-Item (Join-Path $Src 'design\slaxxnet.ico') $Dir -Force
+$Prefs = Join-Path $Prof 'Default\Preferences'
+if (-not (Test-Path $Prefs)) { New-Item -ItemType Directory -Force (Split-Path $Prefs) | Out-Null; [IO.File]::WriteAllText($Prefs, '{"spellcheck":{"dictionaries":["de","en-US"]}}') }
 $Shell = New-Object -ComObject WScript.Shell
 foreach ($l in $Links) {
   $s = $Shell.CreateShortcut($l)

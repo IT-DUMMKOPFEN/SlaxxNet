@@ -1,7 +1,9 @@
 import { KEYS, find, languages, randomise } from './options.js';
 export { randomise };
 // Streaming keeps its real identity, otherwise copy protection refuses to play
-export const FIXED = ['netflix.com', 'disneyplus.com', 'primevideo.com', 'amazon.de', 'amazon.com', 'amazon.co.uk', 'waipu.tv', 'wowtv.de', 'sky.de', 'paramountplus.com', 'rtl.de', 'joyn.de', 'dazn.com', 'tv.apple.com', 'crunchyroll.com', 'spotify.com', 'zattoo.com', 'ardmediathek.de', 'zdf.de', 'arte.tv', 'twitch.tv', 'youtube.com', 'max.com', 'hbomax.com'];
+export const FIXED = ['netflix.com', 'disneyplus.com', 'primevideo.com', 'amazon.de', 'amazon.com', 'amazon.co.uk', 'waipu.tv', 'wowtv.de', 'sky.de', 'paramountplus.com', 'rtl.de', 'joyn.de', 'dazn.com', 'tv.apple.com', 'crunchyroll.com', 'spotify.com', 'zattoo.com', 'ardmediathek.de', 'zdf.de', 'arte.tv', 'twitch.tv', 'youtube.com', 'max.com', 'hbomax.com',
+  'bbc.co.uk', 'itv.com', 'channel4.com', 'channel5.com', 'u.co.uk', 'nowtv.com', 'sky.com', 'stv.tv', 's4c.cymru',
+  'hulu.com', 'peacocktv.com', 'tubitv.com', 'pluto.tv', 'roku.com', 'plex.tv', 'fubo.tv', 'sling.com', 'philo.com', 'espn.com', 'pbs.org', 'amcplus.com', 'starz.com', 'kanopy.com'];
 const EMPTY = { on: false, values: {}, except: [], mixPlace: false, everyStart: false };
 export const read = async () => ({ ...EMPTY, ...(await chrome.storage.local.get('disguise')).disguise });
 export const write = d => chrome.storage.local.set({ disguise: d });

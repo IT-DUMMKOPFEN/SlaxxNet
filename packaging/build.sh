@@ -24,7 +24,10 @@ Linux)
   cat > $S/slaxxnet <<'X'
 #!/bin/sh
 D="$(dirname "$(readlink -f "$0")")"
-exec "$D/helium/helium-wrapper" --user-data-dir="${XDG_CONFIG_HOME:-$HOME/.config}/SlaxxNet" --load-extension="$D/extension" --class=SlaxxNet "$@"
+P="${XDG_CONFIG_HOME:-$HOME/.config}/SlaxxNet"
+# first start: German and English spell checking, Helium then fetches the word lists itself
+[ -e "$P/Default/Preferences" ] || { mkdir -p "$P/Default" && printf '{"spellcheck":{"dictionaries":["de","en-US"]}}' > "$P/Default/Preferences"; }
+exec "$D/helium/helium-wrapper" --user-data-dir="$P" --load-extension="$D/extension" --class=SlaxxNet "$@"
 X
   sed -e '/^@DESKTOP@$/{r packaging/slaxxnet.desktop' -e 'd}' packaging/install.sh > $S/install.sh; chmod 755 $S/slaxxnet $S/install.sh
   tar -C build --owner=0 --group=0 -czf out/SlaxxNet-$V-Linux-x86_64.tar.gz SlaxxNet
@@ -43,7 +46,7 @@ Priority: optional
 Homepage: https://github.com/IT-DUMMKOPFEN/SlaxxNet
 Provides: www-browser
 Depends: libasound2t64 | libasound2, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libcairo2, libcups2t64 | libcups2, libdbus-1-3, libexpat1, libgbm1, libglib2.0-0t64 | libglib2.0-0, libgtk-3-0t64 | libgtk-3-0, libnspr4, libnss3, libpango-1.0-0, libudev1, libx11-6, libxcb1, libxcomposite1, libxdamage1, libxext6, libxfixes3, libxkbcommon0, libxrandr2, xdg-utils, fonts-liberation
-Description: Browser with galaxy start page, metasearch and disguise
+Description: Browser with galaxy start page, weather and disguise
  SlaxxNet is the Chromium browser Helium plus the SlaxxNet extension.
 X
   printf '#!/bin/sh\nset -e\nif [ "$1" = configure ] && [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ] && command -v apparmor_parser >/dev/null; then apparmor_parser -r /etc/apparmor.d/slaxxnet || true; fi\n' > $D/DEBIAN/postinst; chmod 755 $D/DEBIAN/postinst

@@ -2,19 +2,12 @@ import { t, getLang } from './lib/i18n.js';
 import { load, save, h, openTab, onSystemMode } from './lib/ui.js';
 import { topbar, paint } from './lib/top.js';
 import { NEWS, SPORT, loadSource } from './lib/feeds.js';
-import { ENGINES } from './lib/engines.js';
+import { hero } from './hero.js';
 import { EXTENSIONS } from './lib/links.js';
 const s = await load(), app = document.getElementById('app');
 const clock = n => new Date(n).toLocaleString(getLang(), { hour: '2-digit', minute: '2-digit' });
 const day = n => new Date(n).toLocaleString(getLang(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-function search() {
-  const inp = h('input', { type: 'search', name: 'q', placeholder: t('search'), 'aria-label': t('search'), autocomplete: 'off', autofocus: true });
-  return h('section', { class: 'hero' },
-    h('form', { class: 'find', role: 'search', action: 'search.html', onsubmit: e => { if (!inp.value.trim()) e.preventDefault(); } }, inp, h('button', { class: 'go' }, t('searchBtn'))),
-    h('div', { class: 'chips' }, Object.entries(ENGINES).map(([id, e]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(s.engines[id]),
-      onclick: async ev => { s.engines[id] = !s.engines[id]; ev.currentTarget.setAttribute('aria-pressed', String(s.engines[id])); await save(s); } }, e.name))));
-}
 async function first(slot) {
   if (s.firstDone) return;
   const have = new Set((await chrome.management.getAll()).map(x => x.id));
@@ -49,6 +42,6 @@ function block(title, list) {
 function draw(open) {
   topbar(s, draw, open);
   const slot = h('div'); first(slot);
-  app.replaceChildren(...[search(), slot, s.showNews && block(t('news'), NEWS), s.showSport && block(t('sport'), SPORT)].filter(Boolean));
+  app.replaceChildren(...[hero(s), slot, s.showNews && block(t('news'), NEWS), s.showSport && block(t('sport'), SPORT)].filter(Boolean));
 }
 paint(s); draw(); onSystemMode(() => { paint(s); draw(); });

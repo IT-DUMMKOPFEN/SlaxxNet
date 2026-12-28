@@ -1,7 +1,7 @@
 """Runs the extension in a real Helium/Chromium with made-up feeds and search pages (no internet needed).
    usage: python3 tests/run.py /path/to/helium [screenshot folder]"""
-import asyncio, base64, io, json, pathlib, sys, tempfile
-from urllib.parse import urlparse, parse_qs, quote
+import asyncio, io, json, pathlib, sys, tempfile
+from urllib.parse import urlparse, parse_qs
 from PIL import Image, ImageDraw
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -25,12 +25,12 @@ def rss(kind, host):
     return f'<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>c</title>{it}</channel></rss>'
 def atom():
     return '<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">' + ''.join(f'<entry><title>{esc(x)}</title><link rel="alternate" type="text/html" href="https://www.nbcsports.com/n/{i}"/><published>2026-12-28T05:06:21Z</published></entry>' for i, x in enumerate(H)) + '</feed>'
-A, B, C = 'https://www.c64-wiki.de/wiki/SID', 'https://de.wikipedia.org/wiki/MOS_Technology_SID', 'https://example.org/sid?utm_source=x'
-ck = lambda u: 'https://www.bing.com/ck/a?!&&p=1&u=a1' + base64.urlsafe_b64encode(u.encode()).decode().rstrip('=') + '&ntb=1'
-BING = '<ol id="b_results">' + ''.join(f'<li class="b_algo"><h2><a href="{esc(ck(u))}">{t}</a></h2><div class="b_caption"><p>{s}</p></div></li>' for u, t, s in [(A, 'SID – C64-Wiki', 'Beispieltext zum Soundchip.'), (B, 'MOS Technology SID', 'Kurz.')]) + '</ol>'
-YAHOO = ''.join(f'<div class="dd algo algo-sr"><div class="compTitle"><a href="https://r.search.yahoo.com/_ylt=x/RV=2/RE=1/RO=10/RU={quote(u, safe="")}/RK=2/RS=y-"><h3>{t}</h3></a></div><div class="compText">Etwas laengerer Beispieltext fuer Treffer.</div></div>' for u, t in [(B, 'MOS Technology SID'), (C, '<b>Beispiel</b> SID')])
-BRAVE = ''.join(f'<section class="neu"><a href="{u}"><h3>{t}</h3></a><div>Diese Seite hat umbenannte Klassen, der Notfall-Leser greift hier ein und findet den Text.</div></section>' for u, t in [(B + '#Geschichte', 'SID bei Wikipedia'), ('https://csdb.dk/', 'CSDb'), ('javascript:alert(1)', 'boese')])
-QWANT = json.dumps({'status': 'success', 'data': {'result': {'items': {'mainline': [{'type': 'ads', 'items': [{'url': 'https://ad.test', 'title': 'Werbung'}]}, {'type': 'web', 'items': [{'url': A + '/', 'title': '<b>SID</b> im Wiki', 'desc': '<img src=x onerror=alert(1)>Text'}, {'url': 'https://hvsc.c64.org/', 'title': 'HVSC', 'desc': 'Sammlung'}]}]}}}})
+DAYS = ['2026-12-%02d' % d for d in range(28, 32)] + ['2027-01-01']
+def weather(q):
+    us = float(q['longitude'][0]) < 0
+    return json.dumps({'timezone': 'America/Chicago' if us else 'Europe/Berlin', 'current': {'temperature_2m': -5.0 if us else 4.4, 'weather_code': 73 if us else 61, 'is_day': 0 if us else 1}, 'daily': {'time': DAYS, 'weather_code': [73, 0, 2, 45, 95] if us else [61, 3, 55, 1, 0], 'temperature_2m_max': [-2, 0, 3, 5, 10] if us else [6, 7, 5, 4, 2], 'temperature_2m_min': [-11, -8, -4, 0, 2] if us else [1, 2, 0, -1, -3], 'precipitation_probability_max': [80, 0, 10, 20, None]}})
+RATES = [{'date': '2026-12-28', 'base': 'EUR', 'quote': k, 'rate': v} for k, v in dict(USD=1.2, GBP=0.86, CHF=0.93, JPY=182.5, CAD=1.61, AUD=1.77, DKK=7.46, SEK=10.9, NOK=11.8, PLN=4.22, CZK=24.3, TRY=50.1, CNY=8.3, ISK=147.0, ADA=8.1).items()]
+LONG = '<title>Lange Seite</title><style>body{margin:0;width:100%}header{position:fixed;top:0;height:50px;width:100%;background:#f0f}main div{height:500px}aside{position:sticky;top:0;height:20px;background:#0ff}</style><header></header><main><aside></aside>' + ''.join(f'<div style="background:rgb({i*6},{255-i*6},{i%2*200})"></div>' for i in range(40)) + '</main>'
 seen, down = [], set()
 async def route(r):
     u = urlparse(r.request.url); q = parse_qs(u.query)
@@ -49,15 +49,11 @@ async def route(r):
     if h == 'www.nbcsports.com' and 'atom' in u.path: return await send(atom(), 'text/xml')
     if h in ('www.espn.com', 'www.nbcsports.com'): return await send(f'<meta property="og:image" content="https://img.test/{h}{u.path}.jpg">')
     if h == 'api.github.com': return await send(json.dumps({'tag_name': 'v99.1.0'}), 'application/json')
-    if h == 'www.google.com': return await send('<noscript><meta content="0;url=/httpservice/retry/enablejs?sei=1"></noscript>')
-    if h == 'www.bing.com': return await send(BING if q.get('first') == ['1'] else '<ol id="b_results"></ol>')
-    if h.endswith('search.yahoo.com'): await asyncio.sleep(3.2); return await send(YAHOO)
-    if h == 'search.brave.com': return await send(BRAVE)
-    if h == 'de.wikipedia.org': return await send(json.dumps({'query': {'search': [{'title': 'MOS Technology SID', 'snippet': 'Der <span class="searchmatch">SID</span> ist'}]}}), 'application/json')
-    if h == 'api.search.brave.com':
-        good = (await r.request.all_headers()).get('x-subscription-token') == 'geheim'
-        return await r.fulfill(status=200 if good else 401, content_type='application/json', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}, body=json.dumps({'web': {'results': [{'url': 'https://sidmusic.org/', 'title': 'Per <b>Schluessel</b>', 'description': 'x'}]}}))
-    if h == 'api.qwant.com': return await send(QWANT, 'application/json')
+    if h == 'api.open-meteo.com': return await send(weather(q), 'application/json')
+    if h == 'geocoding-api.open-meteo.com': return await send(json.dumps({'results': [{'name': 'Green Bay', 'latitude': 44.52, 'longitude': -88.02, 'country_code': 'US', 'admin1': 'Wisconsin'}, {'name': 'Falsch', 'latitude': 1, 'longitude': 1, 'country_code': 'CA'}]}), 'application/json')
+    if h == 'api.frankfurter.dev': return await send(json.dumps(RATES), 'application/json')
+    if h in ('www.google.com', 'www.qwant.com'): return await send('<title>Suche</title>' + h)
+    if h == 'lang.test': return await send(LONG)
     if h == 'www.netflix.com': return await send('<title>Testseite</title>')
     await r.abort()
 async def main():
@@ -79,43 +75,58 @@ async def main():
         ok('no cookies or referrer sent', not any('cookie' in h or 'referer' in h for _, h in seen))
         ok('update is announced', '99.1.0' in await pg.inner_text('#top'))
         ok('first steps offers 4 items', await pg.locator('.step').count() == 4)
-        for i in range(4):
-            await pg.locator('.menu>button').nth(i).click(); ok(f'menu {i} opens alone', await pg.locator('.drop:visible').count() == 1)
-        await pg.locator('.menu>button').nth(0).click(); await pg.screenshot(path=OUT / 'menu.png'); await pg.keyboard.press('Escape')
+        bar = await pg.inner_text('#top'); ok('three streaming menus', all(x in bar for x in ('Streaming DE', 'Streaming UK', 'Streaming US')))
+        for i in range(6):
+            await pg.locator('#top .menu>button').nth(i).click(); ok(f'menu {i} opens alone', await pg.locator('.drop:visible').count() == 1)
+        await pg.locator('#top .menu>button').nth(3).click(); await pg.screenshot(path=OUT / 'menu.png'); await pg.keyboard.press('Escape')
         # day / English / theme
         await pg.locator('#top > .ib').nth(1).click(); await pg.wait_for_timeout(500); await pg.screenshot(path=OUT / 'start-day.png'); ok('day mode', await pg.evaluate('document.documentElement.dataset.mode') == 'day')
         await pg.locator('#top > .ib').nth(0).click(); await pg.wait_for_timeout(400); ok('English', 'News' in await pg.inner_text('.block h2'))
         await pg.locator('#top > .ib').nth(0).click(); await pg.locator('#top > .ib').nth(1).click()
-        await pg.locator('.menu .ib').click(); await pg.locator('.th').nth(1).click(); await pg.wait_for_timeout(600); await pg.locator('.set select').nth(0).select_option('live'); await pg.wait_for_timeout(1500); await pg.screenshot(path=OUT / 'theme-live.png')
+        await pg.locator('#top .menu .ib').click(); await pg.locator('.th').nth(1).click(); await pg.wait_for_timeout(600); await pg.locator('.set select').nth(0).select_option('live'); await pg.wait_for_timeout(1500); await pg.screenshot(path=OUT / 'theme-live.png')
         await pg.reload(); await pg.wait_for_selector('.story'); ok('settings survive reload', await pg.evaluate('document.documentElement.dataset.bg') == 'live')
         # feed failures
         down.update({'www.pbs.org', 'flipboard.com'}); before = len(seen); await pg.locator('.block .btn').first.click(); await pg.wait_for_timeout(2500)
         tx = await pg.eval_on_selector_all('.src', 'e=>e.slice(0,3).map(x=>x.innerText)'); ok('dead feed keeps old stories', 'Älterer Stand' in tx[2] and 'Museum' in tx[2]); ok('AP falls back to Google News', 'Museum' in tx[0] and 'Älterer' not in tx[0])
         await pg.evaluate("chrome.storage.local.remove('feed_pbs')"); await pg.reload(); await pg.wait_for_timeout(1500); ok('dead feed without cache is explained', 'nicht erreichbar' in await pg.inner_text('.src:nth-child(3)')); down.clear()
-        # search
-        await pg.evaluate("chrome.storage.local.remove('settings')"); await pg.goto(base + 'start.html'); await pg.fill('.find input', 'SID & Chip'); await pg.keyboard.press('Enter'); await pg.wait_for_selector('.hits li', timeout=9000)
-        order = await pg.eval_on_selector_all('.hits a.t', 'e=>e.map(x=>x.href)'); await pg.wait_for_timeout(2500); after = await pg.eval_on_selector_all('.hits a.t', 'e=>e.map(x=>x.href)')
-        await pg.screenshot(path=OUT / 'search.png'); print(after)
-        ok('late engine only appends', after[:len(order)] == order and len(after) > len(order)); ok('duplicates merged', len(after) == 5, len(after)); ok('no scripts, ads', not any('javascript' in x or 'ad.test' in x for x in after))
-        st = await pg.eval_on_selector_all('.state a', 'e=>e.map(x=>x.className)'); ok('engine states', st == ['blocked'] + ['ok'] * 5, st)
-        ok('query encoded', any('q=SID%20%26%20Chip' in u for u, _ in seen))
-        ok('three engines on Wikipedia hit', await pg.locator('.hits li', has=pg.locator(f'a[href^="{B}"]')).locator('.by span').count() == 4)
-        # polite pause, open in tabs, Brave key
-        g = sum('google.com/search' in u for u, _ in seen); await pg.reload(); await pg.wait_for_timeout(4200)
-        ok('blocked engine is not asked again', sum('google.com/search' in u for u, _ in seen) == g); await pg.screenshot(path=OUT / 'search2.png')
-        k = len(ctx.pages); await pg.locator('.rest .btn').first.click(); await pg.wait_for_timeout(600); ok('blocked engine opens in a tab', len(ctx.pages) == k + 1); await ctx.pages[-1].close(); await pg.bring_to_front()
-        g = sum('google.com/search' in u for u, _ in seen); await pg.locator('.rest .btn').nth(1).click(); await pg.wait_for_timeout(4000); ok('asked again on request', sum('google.com/search' in u for u, _ in seen) == g + 1)
-        for key, want in (('falsch', 'key'), ('geheim', 'ok')):
-            await pg.locator('.menu .ib').click() if not await pg.locator('.txt').is_visible() else None
-            await pg.fill('.txt', key); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(4200); ok('Brave key ' + key, 'ok' if (c := await pg.locator('.state a').nth(3).get_attribute('class')) == want else '', c)
-        ok('Brave result via key', await pg.locator('a[href="https://sidmusic.org/"]').count() == 1); ok('key goes only to Brave', all('api.search.brave.com' in u for u, x in seen if 'x-subscription-token' in x))
-        await pg.screenshot(path=OUT / 'key.png')
+        # clock and weather
+        await pg.evaluate("chrome.storage.local.set({settings:{lang:'de',braveKey:'alt',engines:{google:false}}})"); await pg.goto(base + 'start.html'); await pg.wait_for_selector('.wdays'); await pg.wait_for_timeout(1200)
+        berlin = await pg.evaluate("new Date().toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin'})"); shown = await pg.inner_text('.clock'); ok('clock shows German time', shown[:5] == berlin[:5] and len(shown) == 8, [shown, berlin])
+        us, de = await pg.inner_text('.weather.us'), await pg.inner_text('.weather.de'); ok('Milwaukee left, Berlin right', 'Milwaukee' in us and '-5°' in us and 'Schnee' in us and 'Berlin' in de and '4°' in de and 'Ortszeit' in us, [us, de]); await pg.screenshot(path=OUT / 'start-night.png')
+        bx = [await pg.locator(x).bounding_box() for x in ('.weather.us', '.find', '.weather.de', '.clock')]; ok('layout', bx[0]['x'] + bx[0]['width'] <= bx[1]['x'] and bx[1]['x'] + bx[1]['width'] <= bx[2]['x'] and bx[3]['y'] < bx[1]['y'], bx)
+        await pg.click('.weather.us .unit'); await pg.wait_for_timeout(500); ok('Fahrenheit for both', '23°' in await pg.inner_text('.weather.us') and '40°' in await pg.inner_text('.weather.de')); await pg.click('.weather.de .unit')
+        await pg.click('.weather.us .city'); await pg.fill('.weather.us .txt', 'green'); await pg.wait_for_timeout(700); await pg.screenshot(path=OUT / 'city.png'); ok('city search', await pg.locator('.weather.us .clist button').all_inner_texts() == ['Green Bay\nWisconsin'], await pg.locator('.weather.us .clist button').all_inner_texts())
+        await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500); await pg.reload(); await pg.wait_for_selector('.wdays'); ok('city is remembered', 'Green Bay' in await pg.inner_text('.weather.us'))
+        await pg.click('.weather.de .city'); await pg.fill('.weather.de .txt', 'munch'); await pg.wait_for_timeout(100); ok('umlauts are optional', 'München' in await pg.inner_text('.weather.de .clist')); await pg.keyboard.press('Escape'); await pg.click('.weather.de .city')
+        # search goes straight to the chosen engine
+        await pg.fill('.find input', 'SID & Chip'); await pg.keyboard.press('Enter'); await pg.wait_for_url('https://www.google.com/**'); ok('Google by default', pg.url == 'https://www.google.com/search?q=SID%20%26%20Chip', pg.url)
+        await pg.goto(base + 'engine.html'); await pg.click('label:has([value=qwant])'); await pg.wait_for_timeout(200); await pg.screenshot(path=OUT / 'engine.png'); await pg.goto(base + 'start.html'); await pg.fill('.find input', 'x'); await pg.click('.go'); await pg.wait_for_url('https://www.qwant.com/**'); ok('engine can be changed', pg.url.endswith('?q=x'))
+        await pg.goto(base + 'start.html'); st = await pg.evaluate("chrome.storage.local.get('settings').then(x=>x.settings)"); ok('old search settings are gone', 'braveKey' not in st and 'engines' not in st, st)
+        # calculator
+        await pg.goto(base + 'calc.html'); await pg.wait_for_selector('.eq'); await pg.keyboard.type('1.234,5*2'); await pg.keyboard.press('Enter'); ok('calculator', await pg.input_value('.screen') == '2469', await pg.input_value('.screen')); await pg.keyboard.type('+10%'); await pg.keyboard.press('Enter'); ok('goes on with the result', await pg.input_value('.screen') == '2715,9', await pg.input_value('.screen'))
+        await pg.keyboard.type('7'); ok('new number starts afresh', await pg.input_value('.screen') == '7'); await pg.keyboard.press('Escape'); await pg.keyboard.type('1/0'); await pg.keyboard.press('Enter'); ok('division by zero explained', 'null' in await pg.inner_text('.result')); await pg.keyboard.press('Escape')
+        for k in '7 × 8'.split(): await pg.locator('.keys button', has_text=k).first.click()
+        await pg.click('.eq'); ok('keys work', await pg.input_value('.screen') == '56'); await pg.screenshot(path=OUT / 'calc.png')
+        # currency
+        await pg.goto(base + 'currency.html'); await pg.wait_for_selector('.big'); ok('converter', '120,00 USD' in await pg.inner_text('.big'), await pg.inner_text('.big')); await pg.fill('.screen', '2×50+20'); ok('calculates in the amount', '144,00 USD' in await pg.inner_text('.big')); await pg.click('#swap'); ok('swap', '100,00 EUR' in await pg.inner_text('.big'), await pg.inner_text('.big')); ok('no crypto', await pg.locator('option[value=ADA]').count() == 0); await pg.screenshot(path=OUT / 'currency.png')
+        down.add('api.frankfurter.dev'); await pg.locator('.duo .btn', has_text='aktualisieren').click(); await pg.wait_for_timeout(500); ok('old rates stay usable', 'letzte Stand' in await pg.inner_text('.duo') and 'EUR' in await pg.inner_text('.big')); down.clear()
+        # screenshots: real capture of a long page
+        await pg.set_viewport_size({'width': 1200, 'height': 700}); lp = await ctx.new_page(); await lp.goto('https://lang.test/'); await pg.bring_to_front(); await pg.goto(base + 'shot.html'); await pg.wait_for_selector('.tab')
+        async def shot(k):
+            async with ctx.expect_page(timeout=90000) as w: await pg.locator('.tab', has_text='Lange Seite').locator('.btn').nth(k).click()
+            r = await w.value; r.on('pageerror', lambda e: errs.append('shot ' + str(e))); await r.wait_for_selector('img.shot', timeout=20000); await r.wait_for_function("[...document.querySelectorAll('img.shot')].every(i=>i.naturalWidth)")
+            return r, await r.eval_on_selector_all('img.shot', '''e=>e.map(i=>{const c=document.createElement('canvas');c.width=1;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,300,0,1,i.naturalHeight,0,0,1,i.naturalHeight);const d=c.getContext('2d').getImageData(0,0,1,c.height).data;return {w:i.naturalWidth,h:i.naturalHeight,px:Array.from({length:c.height},(_,y)=>[d[4*y],d[4*y+1],d[4*y+2]].join())}})''')
+        r, v = await shot(0); vh = await lp.evaluate('innerHeight'); k = v[0]['w'] / await lp.evaluate('outerWidth'); ok('visible part', len(v) == 1 and abs(v[0]['h'] - vh * await lp.evaluate('devicePixelRatio')) < 3, [v[0]['w'], v[0]['h'], vh]); await r.close(); await pg.bring_to_front()
+        r, v = await shot(1); px = sum((x['px'] for x in v), []); dp = await lp.evaluate('devicePixelRatio'); full = await lp.evaluate('document.scrollingElement.scrollHeight') * dp; print([(x['w'], x['h']) for x in v], full)
+        ok('whole page, split in two', len(v) == 2 and abs(len(px) - full) <= 2, [len(v), len(px), full]); near = lambda p, *w: all(abs(int(x) - y) <= 4 for x, y in zip(p.split(','), w)); pink = sum(near(p, 255, 0, 255) for p in px); ok('header only once', near(px[int(35 * dp)], 255, 0, 255) and pink <= 52 * dp, pink) # Helium adds slight noise to canvases
+        at = lambda i: px[int((20 + 500 * i + 250) * dp)]; ok('every strip in place', all(near(at(i), i * 6, 255 - i * 6, i % 2 * 200) for i in range(40)), [(i, at(i)) for i in range(40)])
+        ok('page is put back', await lp.evaluate("scrollY===0&&!document.querySelector('[data-slaxxshot],#__slaxxshot')&&getComputedStyle(document.querySelector('header')).visibility==='visible'")); ok('file name', (await r.get_attribute('a[download]', 'download')).startswith('SlaxxNet_lang.test_')); await r.close(); await lp.close(); await pg.bring_to_front()
         # popup next to a streaming page
         nf = await ctx.new_page(); await nf.goto('https://www.netflix.com/title/1'); po = await ctx.new_page()
-        await po.set_viewport_size({'width': 360, 'height': 420}); await po.add_init_script("const o=chrome.tabs&&chrome.tabs.query;if(o)chrome.tabs.query=async()=>[{url:'https://www.netflix.com/title/1',title:'Testseite'}]")
+        await po.set_viewport_size({'width': 360, 'height': 640}); await po.add_init_script("const o=chrome.tabs&&chrome.tabs.query;if(o)chrome.tabs.query=async()=>[{url:'https://www.netflix.com/title/1',title:'Testseite'}]")
         await po.goto(base + 'popup.html'); await ctx.grant_permissions(['clipboard-read', 'clipboard-write']); await po.click('.now .btn'); await po.wait_for_timeout(200)
         ok('link copied', await po.evaluate('navigator.clipboard.readText()') == 'https://www.netflix.com/title/1'); await po.screenshot(path=OUT / 'popup.png')
         await pg.set_viewport_size({'width': 760, 'height': 900}); await pg.goto(base + 'start.html'); await pg.wait_for_timeout(1200); await pg.screenshot(path=OUT / 'narrow.png'); ok('no sideways scroll', await pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
-        real = [e for e in errs if 'ERR_FAILED' not in e and '401' not in e]; ok('no script errors', not real, real); await ctx.close()
+        real = [e for e in errs if 'ERR_FAILED' not in e]; ok('no script errors', not real, real); await ctx.close()
     print('FAILED: ' + ', '.join(fails) if fails else 'all passed'); sys.exit(bool(fails))
 asyncio.run(main())
