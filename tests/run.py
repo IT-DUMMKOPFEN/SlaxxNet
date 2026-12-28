@@ -32,6 +32,7 @@ def weather(q):
 RATES = [{'date': '2026-12-28', 'base': 'EUR', 'quote': k, 'rate': v} for k, v in dict(USD=1.2, GBP=0.86, CHF=0.93, JPY=182.5, CAD=1.61, AUD=1.77, DKK=7.46, SEK=10.9, NOK=11.8, PLN=4.22, CZK=24.3, TRY=50.1, CNY=8.3, ISK=147.0, ADA=8.1).items()]
 LONG = '<title>Lange Seite</title><style>body{margin:0;width:100%}header{position:fixed;top:0;height:50px;width:100%;background:#f0f}main div{height:500px}aside{position:sticky;top:0;height:20px;background:#0ff}</style><header></header><main><aside></aside>' + ''.join(f'<div style="background:rgb({i*6},{255-i*6},{i%2*200})"></div>' for i in range(40)) + '</main>'
 seen, down = [], set()
+DE = {'www.n-tv.de': 'enc', 'www.spiegel.de': 'enc', 'www.tagesschau.de': 'npr', 'www.faz.net': 'media', 'www.deutschlandfunk.de': 'none'}
 async def route(r):
     u = urlparse(r.request.url); q = parse_qs(u.query)
     if u.scheme == 'chrome-extension': return await r.continue_()
@@ -40,6 +41,8 @@ async def route(r):
     h = u.hostname
     if h in down: return await r.abort()
     if h == 'img.test': return await send(pic(sum(map(ord, u.path))), 'image/jpeg')
+    if h in DE and ('rss' in u.path): return await send(rss(DE[h], h).replace('<pubDate>', '<description><![CDATA[<p>Kurzer Text &amp; mehr, der die Meldung in ein oder zwei Saetzen erklaert.</p>]]></description><pubDate>' if h != 'www.deutschlandfunk.de' else '<pubDate>'), 'text/xml')
+    if h == 'www.deutschlandfunk.de': return await send(f'<meta property="og:image" content="https://img.test/{"logo" if u.path[-1] in "012" else u.path}.jpg"><meta property="og:description" content="Aus dem Artikel">')
     if h == 'flipboard.com': return await send(rss('media', 'apnews.com'), 'text/xml')
     if h == 'news.google.com': return await send(rss('google', h), 'text/xml')
     if h in ('www.pbs.org', 'rss.nytimes.com'): return await send(rss('media', h), 'text/xml')
@@ -68,8 +71,9 @@ async def main():
         base = await pg.evaluate("chrome.runtime.getURL('')"); await pg.goto(base + 'start.html'); await pg.wait_for_selector('.story'); await pg.wait_for_timeout(1500)
         await pg.screenshot(path=OUT / 'start-night.png')
         n = await pg.eval_on_selector_all('.src', 'e=>e.map(x=>[x.querySelector("h3 a").textContent,x.querySelectorAll(".story").length,x.querySelectorAll("img").length])')
-        ok('8 sources with 5 stories', len(n) == 8 and all(x[1] == 5 for x in n), n)
-        ok('pictures everywhere except Reuters', all((x[2] == 5) != (x[0] == 'Reuters') for x in n))
+        ok('13 sources with 5 stories', len(n) == 13 and all(x[1] == 5 for x in n), n)
+        ok('pictures where there are any', all(x[2] == {'Reuters': 0, 'Deutschlandfunk': 2}.get(x[0], 5) for x in n), n)
+        hd = await pg.locator('.block h2').all_inner_texts(); ok('German news below the American ones', hd == ['Nachrichten USA', 'Nachrichten Deutschland', 'Sport'], hd); blk = pg.locator('.block').nth(1); ok('German stories have a teaser', await blk.locator('.story p').count() == 25 and 'Kurzer Text & mehr' in await blk.inner_text() and 'Aus dem Artikel' in await blk.inner_text() and await pg.locator('.block').nth(0).locator('.story p').count() == 0); await blk.scroll_into_view_if_needed(); await pg.wait_for_timeout(700); await blk.screenshot(path=OUT / 'german.png'); await pg.evaluate('scrollTo(0,0)')
         first = await pg.eval_on_selector('.story', 'e=>[e.href,e.textContent]'); ok('tracking removed, entity decoded', 'utm_' not in first[0] and '& Hafen' in first[1], first)
         ok('Reuters suffix removed', ' - Reuters' not in await pg.inner_text('.block'))
         ok('no cookies or referrer sent', not any('cookie' in h or 'referer' in h for _, h in seen))

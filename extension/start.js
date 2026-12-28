@@ -1,7 +1,7 @@
 import { t, getLang } from './lib/i18n.js';
 import { load, save, h, openTab, onSystemMode } from './lib/ui.js';
 import { topbar, paint } from './lib/top.js';
-import { NEWS, SPORT, loadSource } from './lib/feeds.js';
+import { NEWS, NEWS_DE, SPORT, loadSource } from './lib/feeds.js';
 import { hero } from './hero.js';
 import { EXTENSIONS } from './lib/links.js';
 const s = await load(), app = document.getElementById('app');
@@ -29,11 +29,11 @@ function source(src) {
       stamp.textContent = r.stale ? `${t('old')} ${day(r.at)}` : `${t('updated')} ${clock(r.at)}`;
       ol.replaceChildren(...r.items.map(i => h('li', {}, h('a', { class: 'story', href: i.link, rel: 'noreferrer' },
         s.images && i.img && h('img', { src: i.img, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: e => e.target.remove() }),
-        h('div', {}, h('b', { title: i.title }, i.title), i.when && h('small', {}, day(i.when)))))));
+        h('div', {}, h('b', { title: i.title }, i.title), src.teaser && i.text && h('p', {}, i.text), i.when && h('small', {}, day(i.when)))))));
     } catch { stamp.textContent = ''; ol.replaceChildren(h('li', { class: 'msg' }, t('offline'), h('br'), h('button', { type: 'button', class: 'btn', onclick: () => fill(true) }, t('retry')))); }
   };
   fill(false);
-  return { el: h('section', { class: 'src' }, h('h3', {}, h('a', { href: src.home, rel: 'noreferrer' }, src.name), stamp), ol), fill };
+  return { el: h('section', { class: 'src', lang: src.lang || 'en' }, h('h3', {}, h('a', { href: src.home, rel: 'noreferrer' }, src.name), stamp), ol), fill };
 }
 function block(title, list) {
   const all = list.map(source);
@@ -42,6 +42,6 @@ function block(title, list) {
 function draw(open) {
   topbar(s, draw, open);
   const slot = h('div'); first(slot);
-  app.replaceChildren(...[hero(s), slot, s.showNews && block(t('news'), NEWS), s.showSport && block(t('sport'), SPORT)].filter(Boolean));
+  app.replaceChildren(...[hero(s), slot, s.showNews && block(t('newsUs'), NEWS), s.showNewsDe && block(t('newsDe'), NEWS_DE), s.showSport && block(t('sport'), SPORT)].filter(Boolean));
 }
 paint(s); draw(); onSystemMode(() => { paint(s); draw(); });

@@ -41,7 +41,7 @@ export function topbar(s, redraw, keepOpen) {
     h('div', { class: 'themes' }, Object.entries(THEMES).map(([id, x]) => h('button', { type: 'button', class: 'th', 'aria-pressed': String(s.theme === id), onclick: () => change({ theme: id }, true) }, h('i', { style: `background:linear-gradient(120deg,${x.base} 35%,${x.n})` }), x.name))),
     sel('bg', ['slaxx', 'live', 'plain'].map(b => [b, t('bg_' + b)])), sel('mode', ['auto', 'day', 'night'].map(m => [m, t(m)])),
     sel('lang', [['auto', t('auto')], ['de', 'Deutsch'], ['en', 'English']]),
-    ck('showNews', t('showNews')), ck('showSport', t('showSport')), ck('images', t('images')));
+    ck('showNews', t('showNews')), ck('showNewsDe', t('showNewsDe')), ck('showSport', t('showSport')), ck('images', t('images')));
   const gear = menu(icon('set'), look, 'ib', t('look'));
   document.getElementById('top').replaceChildren(
     h('a', { class: 'brand', href: 'start.html', 'aria-label': 'SlaxxNet ' + t('home') }, h('img', { src: 'img/icon-48.png', alt: '' }), h('span', {}, 'SlaxxNet')),

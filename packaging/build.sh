@@ -57,7 +57,7 @@ Darwin)
   stage; A=build/SlaxxNet/SlaxxNet.app; mkdir -p $A/Contents/{MacOS,Resources,Helpers}; ditto "$M/Helium.app" $A/Contents/Helpers/Helium.app; hdiutil detach "$M" -quiet
   xattr -cr $A; codesign --verify --deep --strict -R "$Q" $A/Contents/Helpers/Helium.app   # still untouched and valid without the Finder leftovers
   cp -R extension $A/Contents/Resources/; cp design/slaxxnet.icns LICENSE $A/Contents/Resources/; notes > $A/Contents/Resources/LIESMICH.txt
-  clang -arch arm64 -mmacosx-version-min=12.0 -O2 -Wall -Werror packaging/launcher.c -o $A/Contents/MacOS/SlaxxNet
+  clang -arch arm64 -mmacosx-version-min=12.0 -O2 -Wall -Werror -fobjc-arc -framework AppKit packaging/launcher.m -o $A/Contents/MacOS/SlaxxNet
   cat > $A/Contents/Info.plist <<X
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -70,6 +70,8 @@ Darwin)
 </dict></plist>
 X
   plutil -lint $A/Contents/Info.plist; codesign --force -s - $A; codesign --verify --deep --strict $A
+  $A/Contents/MacOS/SlaxxNet --slaxxnet-dress   # SlaxxNet's icon for the Dock
+  codesign --verify --deep -R "$Q" $A/Contents/Helpers/Helium.app; codesign --verify --deep $A
   ln -s /Applications build/SlaxxNet/Applications; hdiutil create -volname SlaxxNet -srcfolder build/SlaxxNet -fs HFS+ -format UDZO -ov -quiet out/SlaxxNet-$V-macOS-AppleSilicon.dmg;;
 MINGW*|MSYS*|CYGWIN*)
   get "$R/helium-windows/releases/download/$HV/helium_${HV}_x64-windows.zip" h.zip; stage; S=build/SlaxxNet; rm -rf build/h; 7z x -bso0 -obuild/h build/h.zip

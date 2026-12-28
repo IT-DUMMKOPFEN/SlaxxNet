@@ -1,5 +1,5 @@
 // News and sports feeds. All requests go straight from this computer to the publisher, without cookies.
-const gnews = site => `https://news.google.com/rss/search?q=${encodeURIComponent('when:24h site:' + site)}&hl=en-US&gl=US&ceid=US:en`;
+const gnews = (site, place = 'hl=en-US&gl=US&ceid=US:en') => `https://news.google.com/rss/search?q=${encodeURIComponent('when:24h site:' + site)}&${place}`, german = site => gnews(site, 'hl=de&gl=DE&ceid=DE:de');
 export const NEWS = [
   { id: 'ap', name: 'Associated Press', home: 'https://apnews.com/', urls: ['https://flipboard.com/@associatedpress/top-stories-u7govdf1z.rss', gnews('apnews.com')] },
   { id: 'reuters', name: 'Reuters', home: 'https://www.reuters.com/', urls: [gnews('reuters.com/world'), gnews('reuters.com')] },
@@ -7,10 +7,18 @@ export const NEWS = [
   { id: 'npr', name: 'NPR', home: 'https://www.npr.org/', urls: ['https://feeds.npr.org/1001/rss.xml'] },
   { id: 'nyt', name: 'The New York Times', home: 'https://www.nytimes.com/', urls: ['https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml'] },
 ];
+// pics: where the feed has no picture or teaser, the article's own preview data fills the gap
+export const NEWS_DE = [
+  { id: 'ntv', name: 'n-tv', home: 'https://www.n-tv.de/', urls: ['https://www.n-tv.de/rss', german('n-tv.de')], pics: 'n-tv.de' },
+  { id: 'spiegel', name: 'DER SPIEGEL', home: 'https://www.spiegel.de/', urls: ['https://www.spiegel.de/schlagzeilen/tops/index.rss', 'https://www.spiegel.de/schlagzeilen/index.rss', german('spiegel.de')], pics: 'spiegel.de' },
+  { id: 'tagesschau', name: 'Tagesschau', home: 'https://www.tagesschau.de/', urls: ['https://www.tagesschau.de/index~rss2.xml', 'https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml', german('tagesschau.de')], pics: 'tagesschau.de' },
+  { id: 'dlf', name: 'Deutschlandfunk', home: 'https://www.deutschlandfunk.de/', urls: ['https://www.deutschlandfunk.de/nachrichten-100.rss', german('deutschlandfunk.de')], pics: 'deutschlandfunk.de' },
+  { id: 'faz', name: 'Frankfurter Allgemeine', home: 'https://www.faz.net/', urls: ['https://www.faz.net/rss/aktuell/', german('faz.net')], pics: 'faz.net' },
+].map(x => ({ ...x, teaser: true, lang: 'de' }));
 export const SPORT = [
-  { id: 'espn', name: 'ESPN', home: 'https://www.espn.com/', urls: ['https://www.espn.com/espn/rss/news'], pics: 'www.espn.com' },
+  { id: 'espn', name: 'ESPN', home: 'https://www.espn.com/', urls: ['https://www.espn.com/espn/rss/news'], pics: 'espn.com' },
   { id: 'cbs', name: 'CBS Sports', home: 'https://www.cbssports.com/', urls: ['https://www.cbssports.com/rss/headlines/'] },
-  { id: 'nbc', name: 'NBC Sports', home: 'https://www.nbcsports.com/', urls: ['https://www.nbcsports.com/index.atom'], pics: 'www.nbcsports.com' },
+  { id: 'nbc', name: 'NBC Sports', home: 'https://www.nbcsports.com/', urls: ['https://www.nbcsports.com/index.atom'], pics: 'nbcsports.com' },
 ];
 export const MAX_AGE = 10 * 60e3;
 const MEDIA = 'http://search.yahoo.com/mrss/', CONTENT = 'http://purl.org/rss/1.0/modules/content/';
@@ -19,6 +27,7 @@ const get = (url, ms = 9000) => fetch(url, { credentials: 'omit', referrerPolicy
 const html = s => new DOMParser().parseFromString(s || '', 'text/html');
 const https = u => { try { const x = new URL(String(u).trim()); if (x.protocol === 'http:') x.protocol = 'https:'; return x.protocol === 'https:' ? x : null; } catch { return null; } };
 
+const words = s => { const t = html(s).body.textContent.replace(/\s+/g, ' ').trim(); return t.length > 220 ? t.slice(0, 220).replace(/\s+\S*$/, '') + ' …' : t; };
 function picture(it) {
   const media = [...it.getElementsByTagNameNS(MEDIA, 'content'), ...it.getElementsByTagNameNS(MEDIA, 'thumbnail')]
     .filter(m => !/^(video|audio)/.test(m.getAttribute('type') || m.getAttribute('medium') || ''))
@@ -39,24 +48,27 @@ export function parseFeed(xml, max = 5) {
     const kid = n => [...it.children].find(c => c.localName === n && c.namespaceURI !== MEDIA);
     const link = https(kid('link')?.getAttribute('href') || kid('link')?.textContent);
     let title = html(kid('title')?.textContent).body.textContent.replace(/\s+/g, ' ').trim();
-    if (link?.hostname === 'news.google.com') title = title.replace(/\s+-\s+(Reuters|AP News|Associated Press)$/i, '');
+    if (link?.hostname === 'news.google.com') { const by = ' - ' + (kid('source')?.textContent.trim() || ''); title = by.length > 3 && title.endsWith(by) ? title.slice(0, -by.length) : title.replace(/\s+-\s+(Reuters|AP News|Associated Press)$/i, ''); }
     if (!link || !title || seen.has(title)) continue;
     seen.add(title);
     for (const k of [...link.searchParams.keys()]) if (/^utm_/.test(k)) link.searchParams.delete(k);
     const when = Date.parse((kid('pubDate') || kid('published') || kid('updated'))?.textContent.replace(/\bEST\b/, '-0500').replace(/\bEDT\b/, '-0400'));
-    out.push({ title, link: link.href, img: https(picture(it))?.href || null, when: when || null });
+    const text = link.hostname === 'news.google.com' ? '' : words((kid('description') || kid('summary'))?.textContent);
+    out.push({ title, link: link.href, img: https(picture(it))?.href || null, when: when || null, text: text === title ? '' : text });
     if (out.length === max) break;
   }
   if (!out.length) throw new Error('empty');
   return out;
 }
-// ESPN and NBC list no pictures: take the preview picture the article itself announces
 async function addPictures(src, items) {
   await Promise.all(items.map(async it => {
     const u = new URL(it.link);
-    if (it.img || u.hostname !== src.pics) return;
-    try { it.img = https(html(await get(it.link, 7000)).querySelector('meta[property="og:image"]')?.content)?.href || null; } catch { /* headline stays without picture */ }
+    if ((it.img && (it.text || !src.teaser)) || (u.hostname !== src.pics && !u.hostname.endsWith('.' + src.pics))) return;
+    try { const d = html(await get(it.link, 7000)), og = k => d.querySelector(`meta[property="og:${k}"]`)?.content; if (!it.img) { it.img = https(og('image'))?.href || null; it.late = true; } if (src.teaser && !it.text) it.text = words(og('description')); } catch { /* headline stays alone */ }
   }));
+  // the same preview picture on several stories is only the publisher's logo
+  for (const it of items) if (it.late && items.filter(x => x.img === it.img).length > 2) it.logo = true;
+  for (const it of items) { if (it.logo) it.img = null; delete it.logo; delete it.late; }
 }
 export async function loadSource(src, { force = false, images = true } = {}) {
   const key = 'feed_' + src.id, old = (await chrome.storage.local.get(key))[key];

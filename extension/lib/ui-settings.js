@@ -1,5 +1,5 @@
 export const DEFAULTS = {
-  lang: 'auto', mode: 'auto', theme: 'slaxx', bg: 'slaxx', images: true, showNews: true, showSport: true, firstDone: false, cookieKeep: ['proton.me'], cookieSweep: false, engine: 'google', unit: 'c', pair: ['EUR', 'USD'],
+  lang: 'auto', mode: 'auto', theme: 'slaxx', bg: 'slaxx', images: true, showNews: true, showNewsDe: true, showSport: true, firstDone: false, cookieKeep: ['proton.me'], cookieSweep: false, engine: 'google', unit: 'c', pair: ['EUR', 'USD'],
   city: { us: ['Milwaukee', 43.04, -87.91], de: ['Berlin', 52.52, 13.41] },
 };
 export async function load() {

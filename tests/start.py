@@ -11,6 +11,7 @@ for _ in range(60):
         if any(ID in t['url'] for t in seen): good = True; break
     except Exception: pass
 print([(t['type'], t['title'], t['url'][:70]) for t in seen]); print('SlaxxNet', version, browser['Browser'] if seen else 'did not start', '->', 'ok' if good else 'FAILED')
+if good and os.environ.get('DURING'): good = subprocess.run(os.environ['DURING'], shell=True).returncode == 0
 p.terminate() if p.poll() is None else None
 try: p.wait(30)
 except subprocess.TimeoutExpired: p.kill(); p.wait()

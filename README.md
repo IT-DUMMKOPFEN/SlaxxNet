@@ -6,6 +6,10 @@
 ## 🇩🇪 Deutsch
 SlaxxNet besteht aus dem quelloffenen Chromium-Browser [Helium](https://github.com/imputnet/helium) und der SlaxxNet-Erweiterung. Helium selbst bleibt unverändert.
 
+### Version 0.5
+- **Nachrichten Deutschland:** n-tv, DER SPIEGEL, Tagesschau, Deutschlandfunk und Frankfurter Allgemeine, mit Bild und Kurztext
+- **macOS:** Im Dock steht jetzt das SlaxxNet-Icon statt des Helium-Icons
+
 ### Version 0.4
 - **Startseite:** deutsche Uhrzeit, Wetter für 5 Tage in USA (links) und Deutschland (rechts), Städte wählbar, °C oder °F
 - **Suche:** geht direkt zu Google. Unter Werkzeuge, „Suchmaschine“ stehen auch Bing, Yahoo, Brave, Qwant, DuckDuckGo, Startpage und Ecosia. Die alte Metasuche ist entfernt
@@ -37,7 +41,7 @@ Fertige Programme liegen unter **[Releases](https://github.com/IT-DUMMKOPFEN/Sla
 | Linux Mint, Ubuntu, Debian | `…-Linux-amd64.deb` |
 | Linux allgemein | `…-Linux-x86_64.tar.gz` (entpacken, `./install.sh`) |
 
-**macOS:** Die App ist nicht von Apple notarisiert. Nach dem Ziehen in „Programme“ einmalig im Terminal: `xattr -cr /Applications/SlaxxNet.app`. Wer SlaxxNet vorher per Skript installiert hat, löscht die alte App aus dem Ordner „Programme“ im Benutzerordner. Das Profil bleibt dasselbe.
+**macOS:** Die App ist nicht von Apple notarisiert. Nach dem Ziehen in „Programme“ einmalig im Terminal: `xattr -dr com.apple.quarantine /Applications/SlaxxNet.app`. Wer SlaxxNet vorher per Skript installiert hat, löscht die alte App aus dem Ordner „Programme“ im Benutzerordner. Das Profil bleibt dasselbe.
 
 **Windows:** Die Installation ist nicht signiert, SmartScreen warnt deshalb: „Weitere Informationen“, dann „Trotzdem ausführen“.
 
@@ -57,7 +61,7 @@ SlaxxNet nutzt ein eigenes Profil, andere Browser bleiben unberührt. Die Skript
 ## 🇬🇧 English
 SlaxxNet is the open-source Chromium browser [Helium](https://github.com/imputnet/helium), left unmodified, plus the SlaxxNet extension: galaxy start page, day/night, 12 colour themes, German/English, news and sports headlines, fixed links and a “Copy link” button. New in 0.2: “Who am I” (what websites see), a disguise for system, screen, language, time zone and hardware with a random button, and a cookie manager. New in 0.4: German clock, weather for the USA and Germany, choice of search engine, calculator, currency converter, screenshots, streaming links for DE, UK and US, German and English spell checking.
 
-Get the finished packages from [Releases](https://github.com/IT-DUMMKOPFEN/SlaxxNet/releases). macOS is not notarized, run once: `xattr -cr /Applications/SlaxxNet.app`. SlaxxNet tells you when a new version is out; please install it soon, it carries Chromium's security updates.
+Get the finished packages from [Releases](https://github.com/IT-DUMMKOPFEN/SlaxxNet/releases). macOS is not notarized, run once: `xattr -dr com.apple.quarantine /Applications/SlaxxNet.app`. SlaxxNet tells you when a new version is out; please install it soon, it carries Chromium's security updates.
 
 ## Bauen / Building
 `packaging/build.sh` baut die Pakete für das System, auf dem es läuft. `packaging/helium.version` legt die Helium-Version fest. Täglich prüft ein Workflow, ob es eine neue gibt, und bereitet dann einen Release-Entwurf vor. Von Hand: Actions, „Build SlaxxNet“, „Run workflow“, Version wie `v0.3.0` eintragen. Der Entwurf erscheint unter Releases und wird erst mit „Publish release“ öffentlich.
