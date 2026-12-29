@@ -30,7 +30,7 @@ async def check(name, c):
         t = await c.new_page(); urls = []; t.on('request', lambda r: urls.append(r.url) if r.is_navigation_request() else None)
         try: await t.goto(d[0][1].replace('%s', 'SID+%26+Chip+%C3%BC') if d else 'about:blank', wait_until='commit', timeout=15000)
         except Exception: pass
-        ok(f'{name}: address bar goes to {eng}', want in urls, urls[:3]); await t.close()
+        await t.wait_for_timeout(4000); ok(f'{name}: address bar goes to {eng}', want in urls and eng in (t.url if t.url.startswith('http') else eng), [t.url, *urls[:8]]); await t.close()
 async def main():
     async with async_playwright() as pw:
         await session(pw, tempfile.mkdtemp(), lambda c: check('new profile', c))
@@ -39,7 +39,7 @@ async def main():
         mark = pathlib.Path(home) / 'SlaxxNet/.slaxxnet-search'; pref = mark.parent / 'Default/Preferences'
         if LINUX: pref.parent.mkdir(parents=True); pref.write_text('{"spellcheck":{"dictionaries":["de","en-US"]}}'); mark.touch()
         async def before(c):
-            g = await c.new_page(); await g.goto('chrome://settings/search'); await g.wait_for_timeout(1500); d = await g.evaluate(GET); ok('older version had another default', d and d[0][0] != 'SlaxxNet', d)
+            g = await c.new_page(); await g.goto('chrome://settings/search'); await g.wait_for_timeout(1500); d = await g.evaluate(GET); ok('older version had another default', all(x[0] != 'SlaxxNet' for x in d), d)
             if LINUX: # somebody who had picked an engine by hand
                 await g.evaluate("import('chrome://settings/settings.js').then(async m=>{const b=m.SearchEnginesBrowserProxyImpl.getInstance(),l=await b.getSearchEnginesList();const x=[...l.defaults,...l.others].find(x=>!x.default&&x.canBeDefault);b.setDefaultSearchEngine(x.id,0,null)})"); await g.wait_for_timeout(1500); print('picked by hand', await g.evaluate(GET))
             s = await c.new_page(); await s.goto(BASE + 'start.html'); await s.evaluate("chrome.storage.local.set({probe:'da'})")

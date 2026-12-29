@@ -1,12 +1,11 @@
 """Starts Helium with the preset of a fresh SlaxxNet, accepts its setup, types into a text field and
    waits for the German and English word lists, if needed over a second start (needs internet).
    usage: python3 tests/spell.py /path/to/helium"""
-import asyncio, pathlib, re, sys, tempfile
+import asyncio, os, pathlib, re, subprocess, sys, tempfile
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 async def main():
-    prof = pathlib.Path(tempfile.mkdtemp()); (prof / 'Default').mkdir()
-    (prof / 'Default/Preferences').write_text(re.search(r"printf '(\{.*?\})'", (ROOT / 'packaging/build.sh').read_text())[1])
+    prof = pathlib.Path(tempfile.mkdtemp()); subprocess.run(['sh', str(ROOT / 'packaging/profile.sh')], env={**os.environ, 'P': str(prof)}, check=True)
     lists = lambda: sorted({x.name for d in (prof, pathlib.Path.home()) for x in d.rglob('*.bdic')}); full = lambda: all(any(n.startswith(k) for n in lists()) for k in ('de', 'en'))
     async with async_playwright() as p:
         for start in (1, 2):
