@@ -1,7 +1,7 @@
 import { t, getLang } from './lib/i18n.js';
 import { load, save, h, openTab, onSystemMode } from './lib/ui.js';
 import { topbar, paint } from './lib/top.js';
-import { NEWS, NEWS_DE, SPORT, loadSource } from './lib/feeds.js';
+import { NEWS, NEWS_DE, IT_DE, SPORT, SPORT_DE, loadSource } from './lib/feeds.js';
 import { hero } from './hero.js';
 import { EXTENSIONS } from './lib/links.js';
 const s = await load(), app = document.getElementById('app');
@@ -39,9 +39,11 @@ function block(title, list) {
   const all = list.map(source);
   return h('section', { class: 'block' }, h('header', {}, h('h2', {}, title), h('button', { type: 'button', class: 'btn', onclick: () => all.forEach(x => x.fill(true)) }, t('refresh'))), h('div', { class: 'grid' }, all.map(x => x.el)));
 }
+// American and German sports share one row
+const sport = (us, de) => us && de ? h('div', { class: 'side' }, us, de) : us || de;
 function draw(open) {
   topbar(s, draw, open);
   const slot = h('div'); first(slot);
-  app.replaceChildren(...[hero(s), slot, s.showNews && block(t('newsUs'), NEWS), s.showNewsDe && block(t('newsDe'), NEWS_DE), s.showSport && block(t('sport'), SPORT)].filter(Boolean));
+  app.replaceChildren(...[hero(s), slot, s.showNews && block(t('newsUs'), NEWS), s.showNewsDe && block(t('newsDe'), NEWS_DE), s.showIt && block(t('itDe'), IT_DE), sport(s.showSport && block(t('sportUs'), SPORT), s.showSportDe && block(t('sportDe'), SPORT_DE))].filter(Boolean));
 }
 paint(s); draw(); onSystemMode(() => { paint(s); draw(); });

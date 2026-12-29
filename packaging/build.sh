@@ -25,8 +25,8 @@ Linux)
 #!/bin/sh
 D="$(dirname "$(readlink -f "$0")")"
 P="${XDG_CONFIG_HOME:-$HOME/.config}/SlaxxNet"
-# first start: German and English spell checking, Helium then fetches the word lists itself
-[ -e "$P/Default/Preferences" ] || { mkdir -p "$P/Default" && printf '{"spellcheck":{"dictionaries":["de","en-US"]}}' > "$P/Default/Preferences"; }
+X
+  cat packaging/profile.sh >> $S/slaxxnet; cat >> $S/slaxxnet <<'X'
 exec "$D/helium/helium-wrapper" --user-data-dir="$P" --load-extension="$D/extension" --class=SlaxxNet "$@"
 X
   sed -e '/^@DESKTOP@$/{r packaging/slaxxnet.desktop' -e 'd}' packaging/install.sh > $S/install.sh; chmod 755 $S/slaxxnet $S/install.sh

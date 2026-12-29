@@ -58,7 +58,7 @@ async def main():
         for i in range(25):
             await pg.click('#dice'); await pg.wait_for_timeout(90); seen.add(tuple(await pg.eval_on_selector_all('select[data-key]', 'e=>e.map(x=>x.value)'))); 
             if await pg.locator('.warn li:not(.good)').count(): ok('dice are believable', False, await pg.inner_text('.warn')); break
-        ok('dice differ', len(seen) > 15, len(seen)); ok('dice leave the language alone', all(x[3] == '' and x[4] == '' for x in seen)); await pg.wait_for_timeout(500); o, _, _ = await site('anders.test'); ok('dice work on pages', o['gpu'] and o['gpu'] != plain['gpu'], [o['gpu'], o.get('why'), plain['gpu']])
+        ok('dice differ', len(seen) > 15, len(seen)); ok('disguise keeps the address bar search', await pg.evaluate('chrome.declarativeNetRequest.getDynamicRules().then(r=>r.length>1&&r.some(x=>x.id===900))')); ok('dice leave the language alone', all(x[3] == '' and x[4] == '' for x in seen)); await pg.wait_for_timeout(500); o, _, _ = await site('anders.test'); ok('dice work on pages', o['gpu'] and o['gpu'] != plain['gpu'], [o['gpu'], o.get('why'), plain['gpu']])
         # popup
         po = await ctx.new_page(); await po.set_viewport_size({'width': 360, 'height': 560}); await po.add_init_script("if(chrome.tabs){chrome.tabs.query=async()=>[{id:1,url:'https://www.anders.test/',title:'Anders'}];chrome.tabs.reload=()=>{};window.close=()=>{}}"); await po.goto(base + 'popup.html'); await po.screenshot(path=OUT / 'popup2.png'); await po.click('#here'); await po.wait_for_timeout(500); o, _, _ = await site('anders.test'); ok('popup switches a site off', o['pl'] == plain['pl'])
         # cookies

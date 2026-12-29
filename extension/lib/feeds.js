@@ -15,6 +15,14 @@ export const NEWS_DE = [
   { id: 'dlf', name: 'Deutschlandfunk', home: 'https://www.deutschlandfunk.de/', urls: ['https://www.deutschlandfunk.de/nachrichten-100.rss', german('deutschlandfunk.de')], pics: 'deutschlandfunk.de' },
   { id: 'faz', name: 'Frankfurter Allgemeine', home: 'https://www.faz.net/', urls: ['https://www.faz.net/rss/aktuell/', german('faz.net')], pics: 'faz.net' },
 ].map(x => ({ ...x, teaser: true, lang: 'de' }));
+// These have their own checked feeds, there is no detour through Google News
+const own = x => ({ ...x, teaser: true, lang: 'de' });
+export const IT_DE = [
+  { id: 'heise', name: 'heise online', home: 'https://www.heise.de/', urls: ['https://www.heise.de/rss/heise-Rubrik-IT-atom.xml', 'https://www.heise.de/rss/heise-atom.xml'], pics: 'heise.de' },
+  { id: 'golem', name: 'Golem.de', home: 'https://www.golem.de/', urls: ['https://rss.golem.de/rss.php?feed=RSS2.0'], pics: 'golem.de' },
+  { id: 'secinsider', name: 'Security-Insider', home: 'https://www.security-insider.de/', urls: ['https://www.security-insider.de/rss/news.xml'], pics: 'security-insider.de' },
+].map(own);
+export const SPORT_DE = [{ id: 'sportschau', name: 'Sportschau', home: 'https://www.sportschau.de/', urls: ['https://www.sportschau.de/index~atom.xml'], pics: 'sportschau.de' }].map(own);
 export const SPORT = [
   { id: 'espn', name: 'ESPN', home: 'https://www.espn.com/', urls: ['https://www.espn.com/espn/rss/news'], pics: 'espn.com' },
   { id: 'cbs', name: 'CBS Sports', home: 'https://www.cbssports.com/', urls: ['https://www.cbssports.com/rss/headlines/'] },
@@ -36,8 +44,8 @@ function picture(it) {
   if (media[0]) return media[0].u;
   const enc = it.querySelector('enclosure[type^="image"]');
   if (enc) return enc.getAttribute('url');
-  const body = it.getElementsByTagNameNS(CONTENT, 'encoded')[0]?.textContent || it.querySelector('description')?.textContent;
-  const img = [...html(body).querySelectorAll('img')].find(i => !/pixel|tracking|beacon/i.test(i.getAttribute('src') || ''));
+  const body = it.getElementsByTagNameNS(CONTENT, 'encoded')[0]?.textContent || it.querySelector('description')?.textContent || [...it.children].find(c => c.localName === 'content' && c.namespaceURI !== MEDIA)?.textContent;
+  const img = [...html(body).querySelectorAll('img')].find(i => !/pixel|tracking|beacon|\/\/cpx\./i.test(i.getAttribute('src') || '') && i.getAttribute('width') !== '1');
   return img?.getAttribute('src');
 }
 export function parseFeed(xml, max = 5) {
@@ -46,13 +54,13 @@ export function parseFeed(xml, max = 5) {
   const out = [], seen = new Set();
   for (const it of d.querySelectorAll('item, entry')) {
     const kid = n => [...it.children].find(c => c.localName === n && c.namespaceURI !== MEDIA);
-    const link = https(kid('link')?.getAttribute('href') || kid('link')?.textContent);
+    const at = [...it.children].find(c => c.localName === 'link' && c.getAttribute('rel') === 'alternate') || kid('link'), link = https(at?.getAttribute('href') || at?.textContent);
     let title = html(kid('title')?.textContent).body.textContent.replace(/\s+/g, ' ').trim();
     if (link?.hostname === 'news.google.com') { const by = ' - ' + (kid('source')?.textContent.trim() || ''); title = by.length > 3 && title.endsWith(by) ? title.slice(0, -by.length) : title.replace(/\s+-\s+(Reuters|AP News|Associated Press)$/i, ''); }
     if (!link || !title || seen.has(title)) continue;
     seen.add(title);
-    for (const k of [...link.searchParams.keys()]) if (/^utm_/.test(k)) link.searchParams.delete(k);
-    const when = Date.parse((kid('pubDate') || kid('published') || kid('updated'))?.textContent.replace(/\bEST\b/, '-0500').replace(/\bEDT\b/, '-0400'));
+    for (const k of [...link.searchParams.keys()]) if (/^(utm_|wt_mc)/.test(k)) link.searchParams.delete(k);
+    const when = Date.parse((kid('pubDate') || kid('published') || kid('issued') || kid('date') || kid('updated') || kid('modified'))?.textContent.replace(/\bEST\b/, '-0500').replace(/\bEDT\b/, '-0400'));
     const text = link.hostname === 'news.google.com' ? '' : words((kid('description') || kid('summary'))?.textContent);
     out.push({ title, link: link.href, img: https(picture(it))?.href || null, when: when || null, text: text === title ? '' : text });
     if (out.length === max) break;

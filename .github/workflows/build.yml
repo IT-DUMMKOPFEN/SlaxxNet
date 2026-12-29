@@ -61,12 +61,14 @@ jobs:
         shell: bash
         run: |
           set -x
+          pip install -q playwright   # only its client, the browser is the package itself
           if [ "$RUNNER_OS" = Linux ]; then
             mkdir t; tar xzf out/*.tar.gz -C t; LANG=de_DE.UTF-8 t/SlaxxNet/install.sh
             xvfb-run -a python tests/start.py "$HOME/IT-Dummkopfen/SlaxxNet/slaxxnet"
             sleep 3; "$HOME/IT-Dummkopfen/SlaxxNet/install.sh" --remove; test ! -e "$HOME/IT-Dummkopfen/SlaxxNet"
             sudo apt-get update -qq; sudo apt-get install -y -qq ./out/*.deb
             xvfb-run -a python tests/start.py slaxxnet
+            xvfb-run -a python tests/engine.py slaxxnet
           elif [ "$RUNNER_OS" = macOS ]; then
             M=$(mktemp -d); hdiutil attach out/*.dmg -nobrowse -readonly -quiet -mountpoint "$M"; ditto "$M/SlaxxNet.app" /Applications/SlaxxNet.app
             codesign --verify --deep /Applications/SlaxxNet.app
@@ -75,11 +77,13 @@ jobs:
             DURING="./icon /Applications/SlaxxNet.app shots/dock.png" python tests/start.py /Applications/SlaxxNet.app/Contents/MacOS/SlaxxNet
             xattr -cr /Applications/SlaxxNet.app   # what older instructions said
             DURING="./icon /Applications/SlaxxNet.app shots/dock2.png" python tests/start.py /Applications/SlaxxNet.app/Contents/MacOS/SlaxxNet
+            python tests/engine.py /Applications/SlaxxNet.app/Contents/MacOS/SlaxxNet
             codesign --verify --deep /Applications/SlaxxNet.app/Contents/Helpers/Helium.app
           else
             7z x -bso0 -ot out/*Portable.zip; python tests/start.py t/SlaxxNet/SlaxxNet.exe
             MSYS2_ARG_CONV_EXCL='*' "$(ls out/*Setup.exe)" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup.log || { cat setup.log; exit 1; }
             python tests/start.py "$LOCALAPPDATA/Programs/SlaxxNet/SlaxxNet.exe"
+            PYTHONUTF8=1 python tests/engine.py "$LOCALAPPDATA/Programs/SlaxxNet/SlaxxNet.exe"
           fi
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'macOS'

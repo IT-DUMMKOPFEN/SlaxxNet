@@ -1,4 +1,5 @@
 import { KEYS, find, languages, randomise } from './options.js';
+import { SEARCH_RULE } from './search.js';
 export { randomise };
 // Streaming keeps its real identity, otherwise copy protection refuses to play
 export const FIXED = ['netflix.com', 'disneyplus.com', 'primevideo.com', 'amazon.de', 'amazon.com', 'amazon.co.uk', 'waipu.tv', 'wowtv.de', 'sky.de', 'paramountplus.com', 'rtl.de', 'joyn.de', 'dazn.com', 'tv.apple.com', 'crunchyroll.com', 'spotify.com', 'zattoo.com', 'ardmediathek.de', 'zdf.de', 'arte.tv', 'twitch.tv', 'youtube.com', 'max.com', 'hbomax.com',
@@ -36,7 +37,7 @@ export async function applyDisguise(d) {
     rules.push({ action: { type: 'modifyHeaders', requestHeaders: list }, condition: { ...cond, excludedRequestDomains: ex, resourceTypes: ['main_frame'] } },
       { action: { type: 'modifyHeaders', requestHeaders: list }, condition: { ...cond, excludedRequestDomains: ex, excludedInitiatorDomains: ex, resourceTypes: ALL } }); };
   add(any, {}); add(secure, { urlFilter: '|https://' });
-  const old = await chrome.declarativeNetRequest.getDynamicRules();
+  const old = (await chrome.declarativeNetRequest.getDynamicRules()).filter(r => r.id !== SEARCH_RULE);
   await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: old.map(r => r.id), addRules: rules.map((r, i) => ({ id: i + 1, priority: 1, ...r })) });
 }
 export const change = async d => { await write(d); await applyDisguise(d); };

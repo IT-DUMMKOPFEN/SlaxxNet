@@ -55,7 +55,9 @@ main{max-width:1760px;margin:0 auto;padding:0 20px 60px}
 
 .block>header{display:flex;align-items:center;gap:12px;margin:0 2px 12px} .block{margin-bottom:34px} .block>header .btn{background:var(--panel)}
 .block h2{margin:0;font-size:22px;letter-spacing:-.01em;text-shadow:0 1px 10px color-mix(in srgb,var(--back) 70%,transparent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px 16px;align-items:stretch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 16px;align-items:stretch}
+.side{display:grid;grid-template-columns:3fr 1fr;gap:0 16px} .side>:first-child .grid{grid-template-columns:repeat(3,minmax(0,1fr))} .side>:last-child .grid{grid-template-columns:minmax(0,1fr)} .side>.block{display:flex;flex-direction:column;min-width:0} .side .grid{flex:1}
+@media(max-width:1180px){.side{grid-template-columns:minmax(0,1fr)} .side>:first-child .grid,.side>:last-child .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}}
 .src{display:flex;flex-direction:column;min-width:0;background:var(--panel);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:14px}
 .src h3{margin:0;padding:12px 14px 10px;border-bottom:1px solid var(--line);font-size:17px;display:flex;justify-content:space-between;align-items:baseline;gap:8px} .src h3 a:hover{color:var(--accent)}
 .src time{font-weight:400;font-size:13px;color:var(--dim);white-space:nowrap}

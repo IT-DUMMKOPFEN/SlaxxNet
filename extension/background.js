@@ -1,7 +1,7 @@
 import { read, change, applyDisguise, randomise } from './lib/disguise.js';
 import { load, save } from './lib/ui-settings.js';
 import { cleanUp } from './lib/cookies.js';
-import { searchUrl } from './lib/search.js';
+import { searchUrl, applySearch } from './lib/search.js';
 import { shoot } from './lib/shot.js';
 chrome.runtime.onMessage.addListener((m, from) => { if (from.id === chrome.runtime.id && m.shot) shoot(m.shot.id, m.shot.full); });
 // Address bar: type "sx", space, then the search words
@@ -9,6 +9,9 @@ chrome.omnibox.onInputEntered.addListener(async (text, how) => {
   const url = searchUrl(await load(), text);
   if (how === 'currentTab') chrome.tabs.update({ url }); else chrome.tabs.create({ url, active: how === 'newForegroundTab' });
 });
+// The address bar follows the engine chosen in SlaxxNet
+load().then(applySearch);
+chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.settings && c.settings.newValue?.engine !== c.settings.oldValue?.engine) load().then(applySearch); });
 // The very first tab can be faster than this extension and then shows Helium's own page: load it once more
 async function firstTab() {
   if ((await chrome.storage.session.get('checked')).checked) return;
