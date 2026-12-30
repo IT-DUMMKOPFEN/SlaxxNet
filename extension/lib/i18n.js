@@ -25,7 +25,7 @@ const T = {
   },
 };
 let lang = 'de';
-export const setLang = l => { lang = l === 'auto' ? (navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en') : l; document.documentElement.lang = lang; };
+export const setLang = l => { lang = l === 'auto' ? (navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en') : l; if (globalThis.document) document.documentElement.lang = lang; };
 export const getLang = () => lang;
 export const t = (k, v = {}) => (T[lang][k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n]);
 export const dict = T;

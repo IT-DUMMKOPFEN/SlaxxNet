@@ -22,6 +22,12 @@ export const IT_DE = [
   { id: 'golem', name: 'Golem.de', home: 'https://www.golem.de/', urls: ['https://rss.golem.de/rss.php?feed=RSS2.0'], pics: 'golem.de' },
   { id: 'secinsider', name: 'Security-Insider', home: 'https://www.security-insider.de/', urls: ['https://www.security-insider.de/rss/news.xml'], pics: 'security-insider.de' },
 ].map(own);
+export const RETRO = [
+  { id: 'cbmnews', name: 'Commodore News', home: 'https://www.commodore-news.com/news/index/1/de', urls: ['https://commodore-news.com/rss/rss-de.xml'], pics: 'commodore-news.com' },
+  { id: 'amiganews', name: 'amiga-news.de', home: 'https://www.amiga-news.de/', urls: ['https://www.amiga-news.de/en/backends/news/rss20.xml'], pics: 'amiga-news.de', lang: 'en' },
+  { id: 'indieretro', name: 'Indie Retro News', home: 'https://www.indieretronews.com/', urls: ['https://www.indieretronews.com/feeds/posts/default?alt=rss'], pics: 'indieretronews.com', lang: 'en' },
+  { id: 'timeext', name: 'Time Extension', home: 'https://www.timeextension.com/', urls: ['https://www.timeextension.com/feeds/latest', 'https://www.timeextension.com/feeds/news'], pics: 'timeextension.com', lang: 'en' },
+].map(x => ({ ...own(x), lang: x.lang || 'de' }));
 export const SPORT_DE = [{ id: 'sportschau', name: 'Sportschau', home: 'https://www.sportschau.de/', urls: ['https://www.sportschau.de/index~atom.xml'], pics: 'sportschau.de' }].map(own);
 export const SPORT = [
   { id: 'espn', name: 'ESPN', home: 'https://www.espn.com/', urls: ['https://www.espn.com/espn/rss/news'], pics: 'espn.com' },
@@ -31,7 +37,9 @@ export const SPORT = [
 export const MAX_AGE = 10 * 60e3;
 const MEDIA = 'http://search.yahoo.com/mrss/', CONTENT = 'http://purl.org/rss/1.0/modules/content/';
 const get = (url, ms = 9000) => fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache', signal: AbortSignal.timeout(ms) })
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer().then(b => decode(b, r.headers.get('content-type'))); });
+// Older sites still use Latin-1 and friends: the header or the first line of the file says so
+export function decode(buf, type) { const head = new TextDecoder('latin1').decode(buf.slice(0, 1500)), name = type?.match(/charset=["']?([\w-]+)/i)?.[1] || head.match(/<\?xml[^>]*encoding=["']([\w-]+)/i)?.[1] || head.match(/<meta[^>]*charset=["']?([\w-]+)/i)?.[1]; try { return new TextDecoder(name || 'utf-8').decode(buf); } catch { return new TextDecoder().decode(buf); } }
 const html = s => new DOMParser().parseFromString(s || '', 'text/html');
 const https = u => { try { const x = new URL(String(u).trim()); if (x.protocol === 'http:') x.protocol = 'https:'; return x.protocol === 'https:' ? x : null; } catch { return null; } };
 
@@ -41,7 +49,7 @@ function picture(it) {
     .filter(m => !/^(video|audio)/.test(m.getAttribute('type') || m.getAttribute('medium') || ''))
     .map(m => ({ u: m.getAttribute('url'), w: +m.getAttribute('width') || 600 }))
     .sort((a, b) => Math.abs(a.w - 480) - Math.abs(b.w - 480));
-  if (media[0]) return media[0].u;
+  if (media[0]) return media[0].u?.replace(/\/s72(-[\w-]+)?\//, '/s400/').replace(/=s72(-[\w-]+)?$/, '=s400'); // Blogger's thumbnails are tiny
   const enc = it.querySelector('enclosure[type^="image"]');
   if (enc) return enc.getAttribute('url');
   const body = it.getElementsByTagNameNS(CONTENT, 'encoded')[0]?.textContent || it.querySelector('description')?.textContent || [...it.children].find(c => c.localName === 'content' && c.namespaceURI !== MEDIA)?.textContent;

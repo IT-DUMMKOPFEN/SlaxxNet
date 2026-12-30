@@ -6,6 +6,13 @@
 ## 🇩🇪 Deutsch
 SlaxxNet besteht aus dem quelloffenen Chromium-Browser [Helium](https://github.com/imputnet/helium) und der SlaxxNet-Erweiterung. Helium selbst bleibt unverändert.
 
+### Version 0.7
+- **Lesezeichen** links neben „Nachrichten“: Ordner aufklappen, suchen, jeder Klick öffnet einen neuen Tab
+- **Streaming DE, UK, US** mit viel mehr Sendern, sortiert nach „Frei“, „Nur Anmeldung“ und „Bezahldienst“
+- **Retro-News:** Commodore News, amiga-news.de, Indie Retro News und Time Extension
+- **Amtliche Unwetterwarnungen und Luftqualität** für die beiden Wetterstädte (Deutscher Wetterdienst, National Weather Service, Open-Meteo)
+- **Neue Werkzeuge:** Link-Reiniger, Kurzlink prüfen, QR-Code, Bildwandler, Einheitenrechner mit Hex/Dez/Bin/Okt, Timer und Stoppuhr
+
 ### Version 0.6
 - **Suchmaschine für den ganzen Browser:** Die Wahl unter Werkzeuge, „Suchmaschine“ gilt jetzt auch für die Adresszeile. Dafür ist „SlaxxNet“ als Standardsuche eingetragen und leitet jede Suche schon auf dem eigenen Rechner weiter. In Inkognito-Fenstern sucht die Adresszeile mit Google
 - **IT-News DE:** Heise, Golem und Security-Insider
@@ -64,7 +71,7 @@ SlaxxNet nutzt ein eigenes Profil, andere Browser bleiben unberührt. Die Skript
 - Die Suchmaschinen und Nachrichtenseiten sehen deine IP-Adresse, außer ein VPN ist an.
 
 ## 🇬🇧 English
-SlaxxNet is the open-source Chromium browser [Helium](https://github.com/imputnet/helium), left unmodified, plus the SlaxxNet extension: galaxy start page, day/night, 12 colour themes, German/English, news and sports headlines, fixed links and a “Copy link” button. New in 0.2: “Who am I” (what websites see), a disguise for system, screen, language, time zone and hardware with a random button, and a cookie manager. New in 0.4: German clock, weather for the USA and Germany, choice of search engine, calculator, currency converter, screenshots, streaming links for DE, UK and US, German and English spell checking. New in 0.6: the chosen search engine also applies to the address bar, IT news and German sports.
+SlaxxNet is the open-source Chromium browser [Helium](https://github.com/imputnet/helium), left unmodified, plus the SlaxxNet extension: galaxy start page, day/night, 12 colour themes, German/English, news and sports headlines, fixed links and a “Copy link” button. New in 0.2: “Who am I” (what websites see), a disguise for system, screen, language, time zone and hardware with a random button, and a cookie manager. New in 0.4: German clock, weather for the USA and Germany, choice of search engine, calculator, currency converter, screenshots, streaming links for DE, UK and US, German and English spell checking. New in 0.7: bookmarks menu, many more channels by price, retro news, official weather warnings, air quality, link cleaner, short link checker, QR codes, image converter, unit converter, timer. New in 0.6: the chosen search engine also applies to the address bar, IT news and German sports.
 
 Get the finished packages from [Releases](https://github.com/IT-DUMMKOPFEN/SlaxxNet/releases). macOS is not notarized, run once: `xattr -dr com.apple.quarantine /Applications/SlaxxNet.app`. SlaxxNet tells you when a new version is out; please install it soon, it carries Chromium's security updates.
 
@@ -72,7 +79,7 @@ Get the finished packages from [Releases](https://github.com/IT-DUMMKOPFEN/Slaxx
 `packaging/build.sh` baut die Pakete für das System, auf dem es läuft. `packaging/helium.version` legt die Helium-Version fest. Täglich prüft ein Workflow, ob es eine neue gibt, und bereitet dann einen Release-Entwurf vor. Von Hand: Actions, „Build SlaxxNet“, „Run workflow“, Version wie `v0.3.0` eintragen. Der Entwurf erscheint unter Releases und wird erst mit „Publish release“ öffentlich. Ein von Hand veröffentlichtes Release ohne Dateien füllt der Workflow nach etwa fünf Minuten selbst.
 
 ## Tests
-`python3 tests/run.py /path/to/helium [screenshot folder]` (Playwright, Pillow; on a server with `xvfb-run`). Uses made-up feeds and pages. `tests/engine.py` checks the address bar search of a finished package. `tests/privacy.py` checks disguise and cookies the same way, `node tests/zone.mjs` the time zones.
+`python3 tests/run.py /path/to/helium [screenshot folder]` (Playwright, Pillow; on a server with `xvfb-run`). Uses made-up feeds and pages. `tests/engine.py` checks the address bar search of a finished package. `tests/tools.py` checks the tools of 0.7. `tests/privacy.py` checks disguise and cookies the same way, `node tests/zone.mjs` the time zones.
 
 ## Lizenz / License
 GPL-3.0. Helium: GPL-3.0 and BSD-3-Clause, © The Helium Authors. News, names and trademarks belong to their owners; SlaxxNet is not affiliated with them.

@@ -35,7 +35,7 @@ async def main():
     async with async_playwright() as pw:
         await session(pw, tempfile.mkdtemp(), lambda c: check('new profile', c))
         home, old = tempfile.mkdtemp(), pathlib.Path(tempfile.mkdtemp()) / 'extension'; shutil.copytree(EXT, old)
-        m = json.loads((old / 'manifest.json').read_text(encoding='utf-8')); del m['chrome_settings_overrides']; m['version'] = '0.5.0'; (old / 'manifest.json').write_text(json.dumps(m), encoding='utf-8')
+        m = json.loads((old / 'manifest.json').read_text(encoding='utf-8')); del m['chrome_settings_overrides']; m['permissions'] = [x for x in m['permissions'] if x not in ('bookmarks', 'favicon', 'webRequest', 'alarms', 'notifications', 'offscreen')]; m['version'] = '0.5.0'; (old / 'manifest.json').write_text(json.dumps(m), encoding='utf-8')
         mark = pathlib.Path(home) / 'SlaxxNet/.slaxxnet-search'; pref = mark.parent / 'Default/Preferences'
         if LINUX: pref.parent.mkdir(parents=True); pref.write_text('{"spellcheck":{"dictionaries":["de","en-US"]}}'); mark.touch()
         async def before(c):
@@ -46,7 +46,7 @@ async def main():
         await session(pw, home, before, '--load-extension=' + str(old))
         if LINUX: mark.unlink()
         async def after(c):
-            await check('after the update', c); s = await c.new_page(); await s.goto(BASE + 'start.html'); ok('settings are kept', await s.evaluate("chrome.storage.local.get('probe').then(x=>x.probe)") == 'da')
+            await check('after the update', c); s = await c.new_page(); await s.goto(BASE + 'start.html'); ok('settings are kept', await s.evaluate("chrome.storage.local.get('probe').then(x=>x.probe)") == 'da'); ok('new permissions are there', await s.evaluate("!!(chrome.bookmarks&&chrome.webRequest&&chrome.alarms&&chrome.notifications&&chrome.offscreen)") and await s.evaluate("chrome.management.getSelf().then(x=>x.enabled)"))
         await session(pw, home, after)
         if LINUX: ok('spell checking is kept', json.loads(pref.read_text())['spellcheck']['dictionaries'] == ['de', 'en-US'])
     print('FAILED: ' + ', '.join(fails) if fails else 'all passed'); sys.exit(bool(fails))

@@ -1,7 +1,7 @@
 import { t, getLang } from './lib/i18n.js';
 import { load, save, h, openTab, onSystemMode } from './lib/ui.js';
 import { topbar, paint } from './lib/top.js';
-import { NEWS, NEWS_DE, IT_DE, SPORT, SPORT_DE, loadSource } from './lib/feeds.js';
+import { NEWS, NEWS_DE, IT_DE, RETRO, SPORT, SPORT_DE, loadSource } from './lib/feeds.js';
 import { hero } from './hero.js';
 import { EXTENSIONS } from './lib/links.js';
 const s = await load(), app = document.getElementById('app');
@@ -44,6 +44,6 @@ const sport = (us, de) => us && de ? h('div', { class: 'side' }, us, de) : us ||
 function draw(open) {
   topbar(s, draw, open);
   const slot = h('div'); first(slot);
-  app.replaceChildren(...[hero(s), slot, s.showNews && block(t('newsUs'), NEWS), s.showNewsDe && block(t('newsDe'), NEWS_DE), s.showIt && block(t('itDe'), IT_DE), sport(s.showSport && block(t('sportUs'), SPORT), s.showSportDe && block(t('sportDe'), SPORT_DE))].filter(Boolean));
+  app.replaceChildren(...[hero(s), slot, s.showNews && block(t('newsUs'), NEWS), s.showNewsDe && block(t('newsDe'), NEWS_DE), s.showIt && block(t('itDe'), IT_DE), s.showRetro && block(t('retro'), RETRO), sport(s.showSport && block(t('sportUs'), SPORT), s.showSportDe && block(t('sportDe'), SPORT_DE))].filter(Boolean));
 }
 paint(s); draw(); onSystemMode(() => { paint(s); draw(); });

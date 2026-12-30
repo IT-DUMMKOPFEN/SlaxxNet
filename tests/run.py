@@ -43,6 +43,12 @@ def special(kind): # the shape of the real feeds: Atom with pictures in the cont
         else: out += f'<item><title>{x}</title><link>https://www.security-insider.de/a-{i}/</link><pubDate>Mon, 28 Dec 2026 0{i}:12:00 +0100</pubDate><description>Kurzer Text aus der Technik.</description><enclosure url="{img.replace("https", "http")}" type="image/jpeg" length="10000"/></item>'
     if kind in ('heise', 'ard'): return f'<?xml version="1.0"?><feed xmlns="{"http://www.w3.org/2005/Atom" if kind == "heise" else "http://purl.org/atom/ns#"}">{out}</feed>'
     return f'<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>{out}</channel></rss>'
+def retro(h): # no picture in the feed, Latin-9 encoding, Blogger's tiny thumbnails
+    host = {'commodore-news.com': 'www.commodore-news.com'}.get(h, h); it = ''.join(f'<item><title>{esc(x)} für ß</title><link>http{"" if "indie" in h else "s"}://{host}/news/{i}/de</link><pubDate>Fri, 25 Dec 2026 1{i}:26:00 GMT</pubDate><description>Neues für alte Rechner.</description>' + (f'<media:thumbnail url="https://img.test/a/s72-c/{i}.jpg" height="72" width="72"/>' if 'indie' in h else f'<media:content url="https://img.test/t{i}.jpg" type="image/jpeg"/>' if 'time' in h else '') + '</item>' for i, x in enumerate(H))
+    return f'<?xml version="1.0" encoding="ISO-8859-15"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>{it}</channel></rss>'.encode('iso-8859-15')
+RETRO = ('commodore-news.com', 'www.commodore-news.com', 'www.amiga-news.de', 'www.indieretronews.com', 'www.timeextension.com')
+SOON = '2099-01-01T06:00:00+00:00'
+def dwd(): a = dict(alert_id='x1', status='actual', response_type='prepare', severity='moderate', event_de='STURMBÖEN', event_en='gale-force gusts', headline_de='x', description_de='Es treten Sturmböen auf.', description_en='Gusts.', instruction_de='Türen und Fenster schließen.', instruction_en='Close windows.', onset='2026-12-28T00:00:00+00:00', expires=SOON); return {'alerts': [a, {**a, 'alert_id': 'alt', 'event_de': 'ABGELAUFEN', 'expires': '2020-01-01T00:00:00+00:00'}, {**a, 'alert_id': 't', 'event_de': 'PROBE', 'status': 'test'}, {**a, 'alert_id': 'x2', 'event_de': 'ORKAN', 'severity': 'extreme'}]}
 DE = {'www.n-tv.de': 'enc', 'www.spiegel.de': 'enc', 'www.tagesschau.de': 'npr', 'www.faz.net': 'media', 'www.deutschlandfunk.de': 'none'}
 async def route(r):
     u = urlparse(r.request.url); q = parse_qs(u.query)
@@ -55,6 +61,10 @@ async def route(r):
     if h in DE and ('rss' in u.path): return await send(rss(DE[h], h).replace('<pubDate>', '<description><![CDATA[<p>Kurzer Text &amp; mehr, der die Meldung in ein oder zwei Saetzen erklaert.</p>]]></description><pubDate>' if h != 'www.deutschlandfunk.de' else '<pubDate>'), 'text/xml')
     if h == 'www.deutschlandfunk.de': return await send(f'<meta property="og:image" content="https://img.test/{"logo" if u.path[-1] in "012" else u.path}.jpg"><meta property="og:description" content="Aus dem Artikel">')
     if h in IT and 'story' not in u.path: return await send(special(IT[h]), 'text/xml')
+    if h in RETRO: return await send(retro(h), 'text/xml') if 'rss' in r.request.url or 'feeds' in r.request.url else await send(f'<meta property="og:image" content="https://img.test{u.path}.jpg">')
+    if h == 'api.brightsky.dev': return await send(json.dumps(dwd()), 'application/json')
+    if h == 'api.weather.gov': return await send(json.dumps({'features': []}), 'application/geo+json')
+    if h == 'air-quality-api.open-meteo.com': return await send(json.dumps({'current': {'european_aqi': 47, 'us_aqi': 162, 'pm2_5': 12.4, 'pm10': 20, 'nitrogen_dioxide': 30, 'ozone': None}}), 'application/json')
     if h == 'flipboard.com': return await send(rss('media', 'apnews.com'), 'text/xml')
     if h == 'news.google.com': return await send(rss('google', h), 'text/xml')
     if h in ('www.pbs.org', 'rss.nytimes.com'): return await send(rss('media', h), 'text/xml')
@@ -83,14 +93,15 @@ async def main():
         base = await pg.evaluate("chrome.runtime.getURL('')"); await pg.goto(base + 'start.html'); await pg.wait_for_selector('.story'); await pg.wait_for_timeout(1500)
         await pg.screenshot(path=OUT / 'start-night.png')
         n = await pg.eval_on_selector_all('.src', 'e=>e.map(x=>[x.querySelector("h3 a").textContent,x.querySelectorAll(".story").length,x.querySelectorAll("img").length])')
-        ok('17 sources with 5 stories', len(n) == 17 and all(x[1] == 5 for x in n), n)
+        ok('21 sources with 5 stories', len(n) == 21 and all(x[1] == 5 for x in n), n)
         ok('pictures where there are any', all(x[2] == {'Reuters': 0, 'Deutschlandfunk': 2}.get(x[0], 5) for x in n), n)
-        hd = await pg.locator('.block h2').all_inner_texts(); ok('German news below the American ones', hd == ['Nachrichten USA', 'Nachrichten Deutschland', 'IT-News DE', 'Sport USA', 'Sport DE'], hd); blk = pg.locator('.block').nth(1); ok('German stories have a teaser', await blk.locator('.story p').count() == 25 and 'Kurzer Text & mehr' in await blk.inner_text() and 'Aus dem Artikel' in await blk.inner_text() and await pg.locator('.block').nth(0).locator('.story p').count() == 0); await blk.scroll_into_view_if_needed(); await pg.wait_for_timeout(700); await blk.screenshot(path=OUT / 'german.png'); await pg.evaluate('scrollTo(0,0)')
+        hd = await pg.locator('.block h2').all_inner_texts(); ok('German news below the American ones', hd == ['Nachrichten USA', 'Nachrichten Deutschland', 'IT-News DE', 'Retro-News', 'Sport USA', 'Sport DE'], hd); blk = pg.locator('.block').nth(1); ok('German stories have a teaser', await blk.locator('.story p').count() == 25 and 'Kurzer Text & mehr' in await blk.inner_text() and 'Aus dem Artikel' in await blk.inner_text() and await pg.locator('.block').nth(0).locator('.story p').count() == 0); await blk.scroll_into_view_if_needed(); await pg.wait_for_timeout(700); await blk.screenshot(path=OUT / 'german.png'); await pg.evaluate('scrollTo(0,0)')
         it = pg.locator('.block').nth(2); side = pg.locator('.side'); de = side.locator('.block').nth(1)
         ok('IT news: Heise, Golem, Security-Insider with text and time', await it.locator('h3 a').all_inner_texts() == ['heise online', 'Golem.de', 'Security-Insider'] and await it.locator('.story p').count() == 15 and await it.locator('.story small').count() == 15 and 'wt_mc' not in await it.inner_html())
         ok('German sports: only Sportschau, no doubles', await de.locator('h3 a').all_inner_texts() == ['Sportschau'] and await de.locator('.story p').count() == 5 and await de.locator('.story small').count() == 5 and len(set(await de.locator('.story b').all_inner_texts())) == 5)
         bb = [await x.bounding_box() for x in (side.locator('.block').nth(0), de)]; ok('German sports beside the American ones', abs(bb[0]['y'] - bb[1]['y']) < 2 and bb[1]['x'] >= bb[0]['x'] + bb[0]['width'], bb)
-        for x, f in ((it, 'it.png'), (side, 'sport.png')): await x.scroll_into_view_if_needed(); await pg.wait_for_timeout(700); await x.screenshot(path=OUT / f)
+        rt = pg.locator('.block').nth(3); ok('retro news in old encodings, thumbnails enlarged', 'für ß' in await rt.inner_text() and '/s400/' in await rt.inner_html() and await rt.locator('.story p').count() == 20, await rt.locator('h3 a').all_inner_texts())
+        for x, f in ((rt, 'retro.png'), (it, 'it.png'), (side, 'sport.png')): await x.scroll_into_view_if_needed(); await pg.wait_for_timeout(700); await x.screenshot(path=OUT / f)
         await pg.evaluate('scrollTo(0,0)')
         first = await pg.eval_on_selector('.story', 'e=>[e.href,e.textContent]'); ok('tracking removed, entity decoded', 'utm_' not in first[0] and '& Hafen' in first[1], first)
         ok('Reuters suffix removed', ' - Reuters' not in await pg.inner_text('.block'))
@@ -98,9 +109,23 @@ async def main():
         ok('update is announced', '99.1.0' in await pg.inner_text('#top'))
         ok('first steps offers 4 items', await pg.locator('.step').count() == 4)
         bar = await pg.inner_text('#top'); ok('three streaming menus', all(x in bar for x in ('Streaming DE', 'Streaming UK', 'Streaming US')))
-        for i in range(6):
+        for i in range(7):
             await pg.locator('#top .menu>button').nth(i).click(); ok(f'menu {i} opens alone', await pg.locator('.drop:visible').count() == 1)
-        await pg.locator('#top .menu>button').nth(3).click(); await pg.screenshot(path=OUT / 'menu.png'); await pg.keyboard.press('Escape')
+        await pg.locator('#top .menu>button').nth(4).click(); await pg.wait_for_timeout(200); await pg.screenshot(path=OUT / 'menu.png')
+        for i, c in enumerate(('DE', 'UK', 'US')):
+            m = pg.locator('#top .menu', has=pg.get_by_role('button', name='Streaming ' + c, exact=True)); g = [await m.locator('section').nth(k).locator('a').all_inner_texts() for k in range(3)]; ok(f'{c}: three groups, Plex is free', len(g[0]) > 18 and 'Plex' in g[0] and 'Netflix' in g[2] and await m.locator('h4').all_text_contents() == ['Frei', 'Nur Anmeldung', 'Bezahldienst'], [len(x) for x in g])
+        await pg.keyboard.press('Escape')
+        # bookmarks
+        await pg.evaluate("(async()=>{const f=await chrome.bookmarks.create({parentId:'1',title:'C64 <b>Ordner</b>'});await chrome.bookmarks.create({parentId:f.id,title:'Lemon',url:'https://lang.test/lemon'});await chrome.bookmarks.create({parentId:'1',title:'Testseite',url:'https://lang.test/'});await chrome.bookmarks.create({parentId:'1',title:'Skript',url:'javascript:alert(1)'})})()")
+        first = pg.locator('#top .menu>button').first; ok('bookmarks left of the news', await first.inner_text() == 'Lesezeichen' and await pg.locator('#top .menu>button').nth(1).inner_text() == 'Nachrichten'); await first.click(); await pg.wait_for_selector('.bm')
+        ok('folders and bookmarks listed', 'Testseite' in await pg.inner_text('.bms') and 'C64 <b>Ordner</b>' in await pg.inner_text('.bms') and 'Skript' not in await pg.inner_text('.bms'), await pg.inner_text('.bms')); await pg.locator('.kids summary').click(); await pg.wait_for_selector('text=Lemon'); await pg.screenshot(path=OUT / 'bookmarks.png')
+        async with ctx.expect_page() as w: await pg.locator('.bm', has_text='Lemon').click()
+        await pg.wait_for_timeout(500); tb = await pg.evaluate("chrome.tabs.query({active:true}).then(x=>x.map(y=>y.pendingUrl||y.url))"); ok('bookmark opens in a new tab', tb == ['https://lang.test/lemon'] and pg.url.endswith('start.html'), tb); await (await w.value).close(); await pg.bring_to_front(); await pg.fill('.marks .txt', 'TESTseite'); ok('bookmark search', await pg.locator('.bm').all_inner_texts() == ['Testseite']); await pg.keyboard.press('Escape')
+        # warnings and air
+        await pg.wait_for_selector('.weather.de .al'); al = await pg.locator('.weather.de .al b').all_inner_texts(); ok('warnings: worst first, no old or test ones', al == ['ORKAN', 'STURMBÖEN'], al); await pg.locator('.weather.de .al').first.locator('summary').click(); ok('warning says what to do', 'Fenster schließen' in await pg.inner_text('.weather.de .al')); await pg.screenshot(path=OUT / 'warn.png'); await pg.locator('.weather.de .al').first.locator('summary').click()
+        ok('no warnings for the USA', 'Keine amtlichen Warnungen' in await pg.inner_text('.weather.us .lamp')); ok('air quality with its own scale', 'mäßig' in await pg.inner_text('.weather.de .lung') and '47' in await pg.inner_text('.weather.de .lung') and '162' in await pg.inner_text('.weather.us .lung') and 'ungesund' in await pg.inner_text('.weather.us .lung'))
+        down.update({'api.weather.gov', 'api.brightsky.dev'}); await pg.evaluate("chrome.storage.local.remove('alerts_us').then(()=>chrome.storage.local.get('alerts_de')).then(x=>chrome.storage.local.set({alerts_de:{...x.alerts_de,at:1}}))"); await pg.reload(); await pg.wait_for_selector('.weather.de .unsure'); await pg.wait_for_selector('.weather.us .unsure')
+        ok('unreachable is never shown as no warnings', 'nicht abrufbar' in await pg.inner_text('.weather.us .lamp') and 'Keine' not in await pg.inner_text('.weather.us .lamp') and 'ORKAN' in await pg.inner_text('.weather.de .lamp') and 'letzter Stand' in await pg.inner_text('.weather.de .lamp')); down.clear(); await pg.reload(); await pg.wait_for_selector('.story')
         # day / English / theme
         await pg.locator('#top > .ib').nth(1).click(); await pg.wait_for_timeout(500); await pg.screenshot(path=OUT / 'start-day.png'); ok('day mode', await pg.evaluate('document.documentElement.dataset.mode') == 'day')
         await pg.locator('#top > .ib').nth(0).click(); await pg.wait_for_timeout(400); ok('English', 'News' in await pg.inner_text('.block h2'))
@@ -124,10 +149,10 @@ async def main():
         await pg.fill('.find input', 'SID & Chip'); await pg.keyboard.press('Enter'); await pg.wait_for_url('https://www.google.com/**'); ok('Google by default', pg.url == 'https://www.google.com/search?q=SID%20%26%20Chip', pg.url)
         await pg.goto(base + 'engine.html'); await pg.click('label:has([value=qwant])'); await pg.wait_for_timeout(200); await pg.screenshot(path=OUT / 'engine.png'); await pg.goto(base + 'start.html'); await pg.fill('.find input', 'x'); await pg.click('.go'); await pg.wait_for_url('https://www.qwant.com/**'); ok('engine can be changed', pg.url.endswith('?q=x'))
         await pg.goto('https://www.google.com/search?q=SID+%26+Chip&slaxxnet=1'); ok('browser search follows the engine', pg.url == 'https://www.qwant.com/?q=SID+%26+Chip', pg.url); await pg.goto('https://www.google.com/search?q=eigene'); ok('ordinary Google pages stay', pg.url == 'https://www.google.com/search?q=eigene')
-        sw = ctx.service_workers[0]; await sw.evaluate("chrome.storage.local.get('settings').then(x=>chrome.storage.local.set({settings:{...x.settings,showIt:false,showSport:false}}))"); await pg.goto(base + 'start.html'); await pg.wait_for_selector('.story'); hd = await pg.locator('.block h2').all_inner_texts(); ok('blocks can be hidden one by one', hd == ['Nachrichten USA', 'Nachrichten Deutschland', 'Sport DE'], hd)
+        sw = ctx.service_workers[0]; await sw.evaluate("chrome.storage.local.get('settings').then(x=>chrome.storage.local.set({settings:{...x.settings,showIt:false,showRetro:false,showSport:false}}))"); await pg.goto(base + 'start.html'); await pg.wait_for_selector('.story'); hd = await pg.locator('.block h2').all_inner_texts(); ok('blocks can be hidden one by one', hd == ['Nachrichten USA', 'Nachrichten Deutschland', 'Sport DE'], hd)
         await pg.goto(base + 'start.html'); st = await pg.evaluate("chrome.storage.local.get('settings').then(x=>x.settings)"); ok('old search settings are gone', 'braveKey' not in st and 'engines' not in st, st)
         # calculator
-        await pg.goto(base + 'calc.html'); await pg.wait_for_selector('.eq'); await pg.keyboard.type('1.234,5*2'); await pg.keyboard.press('Enter'); ok('calculator', await pg.input_value('.screen') == '2469', await pg.input_value('.screen')); await pg.keyboard.type('+10%'); await pg.keyboard.press('Enter'); ok('goes on with the result', await pg.input_value('.screen') == '2715,9', await pg.input_value('.screen'))
+        await pg.goto(base + 'calc.html'); await pg.wait_for_selector('.eq'); await pg.wait_for_timeout(300); await pg.keyboard.type('1.234,5*2'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(200); ok('calculator', await pg.input_value('.screen') == '2469', await pg.input_value('.screen')); await pg.keyboard.type('+10%'); await pg.keyboard.press('Enter'); ok('goes on with the result', await pg.input_value('.screen') == '2715,9', await pg.input_value('.screen'))
         await pg.keyboard.type('7'); ok('new number starts afresh', await pg.input_value('.screen') == '7'); await pg.keyboard.press('Escape'); await pg.keyboard.type('1/0'); await pg.keyboard.press('Enter'); ok('division by zero explained', 'null' in await pg.inner_text('.result')); await pg.keyboard.press('Escape')
         for k in '7 × 8'.split(): await pg.locator('.keys button', has_text=k).first.click()
         await pg.click('.eq'); ok('keys work', await pg.input_value('.screen') == '56'); await pg.screenshot(path=OUT / 'calc.png')

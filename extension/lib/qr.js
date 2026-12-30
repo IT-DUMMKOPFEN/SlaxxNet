@@ -1,0 +1,5 @@
+import qrcode from "./qrcode.js";
+qrcode.stringToBytes = qrcode.stringToBytesFuncs?.['UTF-8'] || (s => [...new TextEncoder().encode(s)]);
+export function make(text, level = 'M') { const q = qrcode(0, level); q.addData(text, 'Byte'); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`; return { n: n + 8, d }; }
+export const svgText = ({ n, d }) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${n}v${n}H0z"/><path d="${d}"/></svg>`;
+export function draw({ n, d }) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `0 0 ${n} ${n}`); s.setAttribute('class', 'qr'); s.setAttribute('role', 'img'); s.setAttribute('shape-rendering', 'crispEdges'); for (const [f, p] of [['#fff', `M0 0h${n}v${n}H0z`], ['#000', d]]) { const e = document.createElementNS(s.namespaceURI, 'path'); e.setAttribute('fill', f); e.setAttribute('d', p); s.append(e); } return s; }

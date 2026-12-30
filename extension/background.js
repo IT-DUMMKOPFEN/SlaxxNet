@@ -3,7 +3,14 @@ import { load, save } from './lib/ui-settings.js';
 import { cleanUp } from './lib/cookies.js';
 import { searchUrl, applySearch } from './lib/search.js';
 import { shoot } from './lib/shot.js';
+import { ring, wake } from './lib/timer.js';
+import { t, setLang } from './lib/i18n.js';
+import './lib/i18n-new.js';
 chrome.runtime.onMessage.addListener((m, from) => { if (from.id === chrome.runtime.id && m.shot) shoot(m.shot.id, m.shot.full); });
+// Timers
+const words = async () => { const s = await load(); setLang(s.lang); return { title: t('n_ring'), body: t('n_over') }; };
+chrome.alarms.onAlarm.addListener(async a => { if (a.name.startsWith('timer:')) ring(a.name.slice(6), await words()); });
+chrome.notifications.onClicked.addListener(async id => { if (!id.startsWith('timer:')) return; chrome.notifications.clear(id); const url = chrome.runtime.getURL('timer.html'), [tab] = await chrome.tabs.query({ url }); if (tab) { chrome.tabs.update(tab.id, { active: true }); chrome.windows.update(tab.windowId, { focused: true }); } else chrome.tabs.create({ url }); });
 // Address bar: type "sx", space, then the search words
 chrome.omnibox.onInputEntered.addListener(async (text, how) => {
   const url = searchUrl(await load(), text);
@@ -28,6 +35,7 @@ firstTab();
 async function start() {
   if ((await chrome.storage.session.get('started')).started) return;
   await chrome.storage.session.set({ started: true });
+  wake(await words());
   const d = await read();
   if (d.on && d.everyStart) await change({ ...d, values: randomise(d.values, d.mixPlace) }); else await applyDisguise(d);
   const s = await load(); await chrome.storage.local.remove('pause'); const { settings } = await chrome.storage.local.get('settings'); if (settings && ('braveKey' in settings || 'engines' in settings)) await save(s);

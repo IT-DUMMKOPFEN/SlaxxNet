@@ -40,4 +40,6 @@ export function h(tag, props = {}, ...kids) {
   e.append(...kids.flat().filter(x => x != null && x !== false));
   return e;
 }
+// like replaceChildren, but leaves out what is false or missing
+export const put = (e, ...kids) => e.replaceChildren(...kids.flat().filter(x => x != null && x !== false));
 export const openTab = url => chrome.tabs.create({ url });

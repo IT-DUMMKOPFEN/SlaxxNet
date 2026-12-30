@@ -26,17 +26,19 @@ jobs:
         with: { ref: '${{ inputs.ref || github.ref }}' }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
+      - name: Are the streaming links alive (only a report)
+        run: python tests/links.py || true
       - name: Tests in the real Helium
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          pip install -q playwright pillow
+          pip install -q playwright pillow opencv-python-headless
           V=$(cat packaging/helium.version); mkdir -p build
           curl -fsSL --retry 3 "https://github.com/imputnet/helium-linux/releases/download/$V/helium-$V-x86_64_linux.tar.xz" | tar xJ -C build
           node tests/zone.mjs
           node tools/make-options.mjs && git diff --exit-code extension/spoof
           H=$PWD/build/helium-$V-x86_64_linux/helium
           xvfb-run -a python tests/spell.py "$H"
-          for t in run privacy; do xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots || xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots; done
+          for t in run privacy tools; do xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots || xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots; done
 
   build:
     # a release published by hand without files gets them built; a published draft already has them
