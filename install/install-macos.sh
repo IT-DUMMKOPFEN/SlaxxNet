@@ -32,7 +32,7 @@ cat > "$APP/Contents/Info.plist" <<'X'
 <key>CFBundleName</key><string>SlaxxNet</string><key>CFBundleDisplayName</key><string>SlaxxNet</string>
 <key>CFBundleIdentifier</key><string>de.itdummkopfen.slaxxnet</string><key>CFBundleExecutable</key><string>SlaxxNet</string>
 <key>CFBundleIconFile</key><string>slaxxnet</string><key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.7.0</string><key>CFBundleVersion</key><string>0.7.0</string>
+<key>CFBundleShortVersionString</key><string>0.8.0</string><key>CFBundleVersion</key><string>0.8.0</string>
 <key>LSMinimumSystemVersion</key><string>12.0</string><key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 X

@@ -6,6 +6,12 @@
 ## 🇩🇪 Deutsch
 SlaxxNet besteht aus dem quelloffenen Chromium-Browser [Helium](https://github.com/imputnet/helium) und der SlaxxNet-Erweiterung. Helium selbst bleibt unverändert.
 
+### Version 0.8
+- **Fakeshop or not?** (Werkzeuge): prüft die Adresse eines Onlineshops mit drei Fakeshop-Listen, Alter der Adresse, Impressum, Umsatzsteuer-ID, Zahlungsarten und nachgeahmten Markennamen. Mit Ampel, Tipps und Links zu weiteren Prüfdiensten.
+- **Warnung beim Surfen**, wenn eine Seite auf einer Fakeshop-Liste steht. Der Abgleich läuft auf dem eigenen Rechner, die Listen werden täglich von GitHub geladen. Abschaltbar auf der Fakeshop-Seite.
+- **Flugpreise** (Werkzeuge): Flüge vieler Airlines mit Umsteigen, sortiert nach Preis, Umsteigen oder Gesamtdauer, mit Karte und Buchungslink. Die Daten kommen von Kiwi.com.
+- Datenquellen: Fakeshop-Listen von [nice42q](https://github.com/nice42q) (Verbraucherzentrale, Watchlist Internet) und Online-Sicher.de über [kdkiss](https://github.com/kdkiss/online-sicher-blocklist) (CC BY-NC-SA 4.0), Flughäfen von OurAirports, Karte von Natural Earth (beide gemeinfrei).
+
 ### Version 0.7
 - **Lesezeichen** links neben „Nachrichten“: Ordner aufklappen, suchen, jeder Klick öffnet einen neuen Tab
 - **Streaming DE, UK, US** mit viel mehr Sendern, sortiert nach „Frei“, „Nur Anmeldung“ und „Bezahldienst“

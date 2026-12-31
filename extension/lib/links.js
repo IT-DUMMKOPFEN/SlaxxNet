@@ -34,7 +34,7 @@ export const EXTENSIONS = [
   { id: 'ghmbeldphafepmbegfdlkpapadhbakde', name: 'Proton Pass', url: STORE + 'proton-pass-free-password/ghmbeldphafepmbegfdlkpapadhbakde' },
 ];
 export const TOOLS = [
-  ['calc', 'calc.html'], ['currency', 'currency.html'], ['units', 'units.html'], ['timer', 'timer.html'], ['clean', 'clean.html'], ['unshort', 'unshort.html'], ['qr', 'qr.html'], ['image', 'image.html'], ['shot', 'shot.html'], ['engine', 'engine.html'],
+  ['calc', 'calc.html'], ['currency', 'currency.html'], ['units', 'units.html'], ['timer', 'timer.html'], ['fakeshop', 'fakeshop.html'], ['flights', 'flights.html'], ['clean', 'clean.html'], ['unshort', 'unshort.html'], ['qr', 'qr.html'], ['image', 'image.html'], ['shot', 'shot.html'], ['engine', 'engine.html'],
   ['who', 'who.html'], ['disguise', 'disguise.html'],
   ['bookmarks', 'chrome://bookmarks/'], ['import', 'chrome://settings/importData'],
   ['extensions', 'chrome://extensions/'], ['cookies', 'cookies.html'], ['spelling', 'chrome://settings/languages'],

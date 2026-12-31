@@ -17,7 +17,7 @@ const mask = chosen(d).length > 0 && host && h('section', { class: 'now' }, h('b
   await change({ ...d, except: mine ? d.except.filter(x => x !== mine) : [...d.except, host] }); chrome.tabs.reload(tab.id); window.close(); } }, t(mine ? 'p_onHere' : 'p_offHere')));
 const box = (n, body) => h('details', {}, h('summary', {}, n), body);
 document.getElementById('app').replaceChildren(
-  h('section', { class: 'now' }, h('b', {}, url ? tab.title : t('copyTitle')), url && h('div', { class: 'u' }, url), copy, short, msg), ...(qr ? [qr] : []), ...(mask ? [mask] : []),
+  h('section', { class: 'now' }, h('b', {}, url ? tab.title : t('copyTitle')), url && h('div', { class: 'u' }, url), copy, short, url && h('button', { type: 'button', class: 'btn', id: 'shop', onclick: () => { chrome.tabs.create({ url: chrome.runtime.getURL('fakeshop.html#') + encodeURIComponent(new URL(url).origin) }); window.close(); } }, t('x_here')), msg), ...(qr ? [qr] : []), ...(mask ? [mask] : []),
   ...(url ? [h('section', { class: 'now' }, h('b', {}, t('t_shot')), h('div', { class: 'acts' }, [['h_visible', false], ['h_full', true]].map(([k, full]) => h('button', { type: 'button', class: 'btn', onclick: () => { chrome.runtime.sendMessage({ shot: { id: tab.id, full } }); window.close(); } }, t(k)))))] : []),
   h('details', { ontoggle: e => { if (e.target.open && !marks.firstChild) fillBookmarks(marks); } }, h('summary', {}, t('t_bookmarks')), marks),
   ...['de', 'uk', 'us'].map(c => box(t('stream_' + c), streams(c))), box(t('proton'), linkList(PROTON)), box(t('news'), newsCols()), box(t('tools'), toolList()));

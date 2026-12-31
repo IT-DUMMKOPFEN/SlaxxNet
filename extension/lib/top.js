@@ -5,6 +5,7 @@ import { read, chosen } from './disguise.js';
 import { update, PAGE } from './update.js';
 import './i18n-tools.js';
 import './i18n-new.js';
+import './i18n-shop.js';
 import { PROTON, STREAMING, GROUPS, NEWSLINKS, TOOLS } from './links.js';
 const ICON = {
   sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM12 2v2.5M12 19.5V22M4.900 4.900l1.800 1.800M17.300 17.300l1.800 1.800M2 12h2.5M19.5 12H22M4.900 19.100l1.800-1.800M17.300 6.700l1.800-1.800',

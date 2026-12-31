@@ -38,7 +38,11 @@ jobs:
           node tools/make-options.mjs && git diff --exit-code extension/spoof
           H=$PWD/build/helium-$V-x86_64_linux/helium
           xvfb-run -a python tests/spell.py "$H"
-          for t in run privacy tools; do xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots || xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots; done
+          for t in run privacy tools shops; do xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots || xvfb-run -a -s "-screen 0 1700x1100x24" python tests/$t.py "$H" shots; done
+      - name: Do the real services answer (only a report)
+        run: xvfb-run -a -s "-screen 0 1700x1100x24" python tests/live.py "$PWD/build/helium-$(cat packaging/helium.version)-x86_64_linux/helium" live || true
+      - uses: actions/upload-artifact@v4
+        with: { name: live-report, path: live, if-no-files-found: ignore, retention-days: 5 }
 
   build:
     # a release published by hand without files gets them built; a published draft already has them
