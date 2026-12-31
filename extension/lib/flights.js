@@ -24,7 +24,7 @@ export function tidy(d) {
 // The server returns only a few trips per question. Asking for the cheapest and for the fastest gives a fair choice.
 export async function find(q) {
   const a = { flyFrom: q.from, flyTo: q.to, departureDate: dmy(q.out), adults: q.adults, currency: q.cur, locale: q.lang, cabinClass: q.cabin }; if (q.back) a.returnDate = dmy(q.back);
-  if (q.flex) { a.departureDateFlexDays = q.flex; if (q.back) a.returnDateFlexDays = q.flex; } if (q.stops !== '') a.max_sector_stopovers = +q.stops; if (q.safe) a.allow_self_transfer = false;
+  if (q.flexOut) a.departureDateFlexDays = q.flexOut; if (q.back && q.flexBack) a.returnDateFlexDays = q.flexBack; if (q.stops !== '') a.max_sector_stopovers = +q.stops; if (q.safe) a.allow_self_transfer = false;
   const got = await Promise.allSettled(['price', 'duration'].map(sort => call({ ...a, sort }))), ok = got.filter(x => x.status === 'fulfilled'); if (!ok.length) throw got[0].reason;
   const all = new Map(); for (const x of ok) for (const f of tidy(x.value)) if (!all.has(f.key) || all.get(f.key).price > f.price) all.set(f.key, f); return { list: [...all.values()], half: ok.length < 2 };
 }

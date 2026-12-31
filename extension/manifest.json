@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SlaxxNet",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "SlaxxNet: Startseite, Werkzeuge und Schnellzugriff. Done by IT-DUMMKOPFEN",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmZCMprMtJh7eDCaA/0+DPKB7Qs7nb+tys1MoJtLyfH6qZLNDyfvGusyTA4AIVvngeqaTK/aSOvN0AcAf8yjmAcppKyVvbdjgtLZNi3h55WCBjmra1FDIiuAZx1JFNtyg+UqpXMoUck3urKeYbx7+zDf841N05dNjc7WEJ0UQC33P8GR6DQ7PJvjekA4gznWW96aAkWncpcoRxVBRBbY6a3Km9QIqtASkqWzpuyaIbccklRQAJ4WpByFS7sUxXYw/2yulWNtYZS/3LBIYNKFhmwn3kDK1EReGbCAWQS8hJZtHxNcq+36rmvn0Upky/okeW3hHIhJA34Hp7C2iJUdxRQIDAQAB",
   "default_locale": "de",
